@@ -427,6 +427,8 @@
       if (!ok) fill();
     }
     n = holder.children.length;
+    /* Calque de la première page (repères de pliage…), placé en coordonnées de la feuille, hors du texte. */
+    if (r.calque && holder.firstElementChild) { const c = document.createElement('div'); c.className = 'calque'; c.innerHTML = r.calque; holder.firstElementChild.appendChild(c); }
     [...holder.children].forEach((pg, i) => {
       if (!r.foot && n < 2) return;
       const f = document.createElement('div'); f.className = 'foot' + (r.foot ? '' : ' seul');
@@ -596,6 +598,17 @@
     const tmp = holder.cloneNode(true);
     const table = (cls, width) => { const t = document.createElement('table'); t.className = cls; t.setAttribute('width', width || '100%'); return t; };
     tmp.querySelectorAll('.foot .pn, svg, .qcm-pn').forEach(e => e.remove());
+    tmp.querySelectorAll('.calque').forEach(e => e.remove());
+    /* Lettre : expéditeur et destinataire deviennent un tableau, que Word place comme sur la feuille. */
+    tmp.querySelectorAll('.lt-tete,.lt-libre').forEach(box => {
+      const exp = box.querySelector('.lt-exp'), dst = box.querySelector('.lt-dst,.lt-dst-libre');
+      const t = table('lt'), droite = dst.matches('.lt-d,.lt-droite');
+      const row = (a, b, alignB) => { const tr = t.insertRow(); const x = tr.insertCell(), y = tr.insertCell(); x.setAttribute('width', '52%'); x.setAttribute('valign', 'top'); y.setAttribute('valign', 'top'); x.innerHTML = a; y.innerHTML = b; if (alignB) y.setAttribute('align', alignB); };
+      if (exp.classList.contains('lt-d')) row('', exp.innerHTML, 'right'); else row(exp.innerHTML, '');
+      row('&nbsp;', '');
+      if (droite) row('', dst.innerHTML); else row(dst.innerHTML, '');
+      box.replaceWith(t);
+    });
     tmp.querySelectorAll('.cb').forEach(e => e.replaceWith(e.classList.contains('on') ? '☒ ' : '☐ '));
     tmp.querySelectorAll('img').forEach(i => { i.setAttribute('width', '140'); i.removeAttribute('style'); });
     tmp.querySelectorAll('.signbox').forEach(e => { e.innerHTML = '<p>&nbsp;</p><p>&nbsp;</p><p>&nbsp;</p>'; });
@@ -799,7 +812,7 @@
     root.innerHTML = `
     <div class="work${t.app ? ' app' : ''}">
       <aside class="panel">
-        ${t.countries ? `<div class="paysbar"><span>Règles du pays</span><div class="seg" id="paysSeg"></div></div>` : ''}
+        ${t.countries ? `<div class="paysbar"><label for="paysDoc">Règles du pays pour ce document</label><select id="paysDoc"></select><p class="hint" id="paysHint" hidden></p></div>` : ''}
         <details class="stylebar" id="stylebar" hidden><summary></summary><div class="stylebody"></div></details>
         <form id="form" autocomplete="on"></form>
         <div class="formfoot"><button class="lnk" id="bEx">Remplir un exemple</button><button class="lnk danger" id="bClr">Tout effacer</button></div>
@@ -831,8 +844,12 @@
       form.querySelectorAll('details').forEach(d => d.addEventListener('toggle', () => d.open ? openSet.add(+d.dataset.s) : openSet.delete(+d.dataset.s)));
     }
     function drawPays() {
-      const seg = $('#paysSeg'); if (!seg) return;
-      seg.innerHTML = t.countries.map(c => `<button type="button" aria-checked="${c === v.pays}" role="radio" data-pays="${c}">${O.PAYS[c].nom}</button>`).join('');
+      const sel = $('#paysDoc'); if (!sel) return;
+      sel.innerHTML = t.countries.map(c => `<option value="${c}"${c === v.pays ? ' selected' : ''}>${O.PAYS[c].nom}</option>`).join('');
+      const def = O.country(), hint = $('#paysHint');
+      hint.hidden = v.pays === def;
+      hint.textContent = !t.countries.includes(def) ? `Outil non prévu pour votre pays (${O.PAYS[def].nom}) : règles appliquées, ${O.PAYS[v.pays].nom}.`
+        : `Différent de votre pays par défaut (${O.PAYS[def].nom}, en haut de page).`;
       const n = document.getElementById('legal'); if (n) n.innerHTML = O.legalBox(t, v.pays);
     }
     function fit() {
@@ -987,16 +1004,18 @@
       else if (b.dataset.clear) { v[b.dataset.clear] = ''; keep(b.dataset.clear); changed(true); }
       else if (b.dataset.act) { t.actions[b.dataset.act](v, b); changed(true); }
     });
-    $('#paysSeg') && $('#paysSeg').addEventListener('click', e => {
-      const c = e.target.dataset.pays; if (!c) return;
-      const old = v.pays; v.pays = c; S.set('pays', c);
+    /* Le pays du document : changé ici (ce document seulement) ou depuis « Votre pays » en haut de page. */
+    const setPays = c => {
+      if (!t.countries || !t.countries.includes(c) || c === v.pays) return drawPays();
+      const old = v.pays; v.pays = c;
       // Les valeurs par défaut propres à l'ancien pays sont recalculées.
       sections(t, v).forEach(s => s.fields.forEach(f => {
         if (f.k && typeof f.d === 'function' && !isShared(f.k) && JSON.stringify(v[f.k]) === JSON.stringify(f.d(old, v))) v[f.k] = f.d(c, v);
       }));
       v = initial(t, v); drawPays(); changed(true);
-      const sel = document.getElementById('paysTop'); if (sel) sel.value = c;
-    });
+    };
+    $('#paysDoc') && ($('#paysDoc').onchange = e => setPays(e.target.value));
+    O.docPays = t.countries ? setPays : null;
     $('#bEx').onclick = () => { const ex = typeof t.ex === 'function' ? t.ex(v.pays) : t.ex; v = initial(t, Object.assign({ pays: v.pays }, ex)); Object.assign(v, ex);
       // Vos coordonnées déjà enregistrées restent prioritaires sur l'exemple.
       const mine = S.get('profil', {}); Object.keys(mine).forEach(k => { if (k in v && mine[k]) v[k] = mine[k]; });

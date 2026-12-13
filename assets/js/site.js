@@ -19,7 +19,7 @@
     const h = document.createElement('header');
     h.className = 'top';
     h.innerHTML = `${logo()}<nav><a href="${url('')}#outils">Outils</a><a href="${url('editeur-pdf')}">PDF</a><a href="${url('mes-documents')}">Mes documents</a><a href="${url('carnet')}">Mon carnet</a><a href="${url('sources')}">Sources</a></nav>
-      <div class="topright"><button class="btn sm findbtn" id="findBtn" type="button" aria-label="Rechercher un outil">${O.icon('_find')}<span>Rechercher</span></button><button class="btn sm primary" id="installBtn" type="button" hidden>Installer</button><label class="sr" for="paysTop">Pays</label><select id="paysTop">${O.TOUS.map(c => `<option value="${c}"${c === O.country() ? ' selected' : ''}>${O.PAYS[c].nom}</option>`).join('')}</select>
+      <div class="topright"><button class="btn sm findbtn" id="findBtn" type="button" aria-label="Rechercher un outil">${O.icon('_find')}<span>Rechercher</span></button><button class="btn sm primary" id="installBtn" type="button" hidden>Installer</button><label class="sr" for="paysTop">Votre pays</label><select id="paysTop">${O.TOUS.map(c => `<option value="${c}"${c === O.country() ? ' selected' : ''}>${O.PAYS[c].nom}</option>`).join('')}</select>
       <button class="icon" id="themeBtn" type="button" aria-label="Changer de thème" title="Thème clair ou sombre">${O.icon('_theme')}</button></div>`;
     body.prepend(h);
     h.querySelector('#findBtn').onclick = palette;
@@ -28,8 +28,7 @@
     h.querySelector('#themeBtn').onclick = () => { const t = theme() === 'dark' ? 'light' : 'dark'; S.set('theme', t); applyTheme(t); };
     h.querySelector('#paysTop').onchange = e => {
       S.set('pays', e.target.value);
-      const b = document.querySelector(`[data-pays="${e.target.value}"]`);
-      if (b) b.click();
+      if (O.docPays) O.docPays(e.target.value);
       else if (O.onCountry) O.onCountry(e.target.value);
     };
   }
@@ -38,6 +37,7 @@
 
   /* ---------- Recherche : sans accents, sans pluriels, avec synonymes et petites fautes de frappe ---------- */
   const MOTS = {
+    lettre: 'courrier lettre type modele correspondance reclamation demande ecrire envoyer administration enveloppe fenetre',
     devis: 'estimation chiffrage proposition offre prix soumission', facture: 'facturation honoraires invoice', 'facture-avoir': 'note credit remboursement annulation',
     'facture-acompte': 'avance arrhes', 'bon-commande': 'commande', 'bon-livraison': 'livraison bl', 'note-de-frais': 'remboursement depense frais kilometrique',
     'carte-visite': 'carte pro business', 'carte-rendez-vous': 'rdv coiffeur cabinet', 'cartes-adresses': 'adresse specialiste medecin patient', 'cartes-a-completer': 'wifi paiement mot carte blanche',

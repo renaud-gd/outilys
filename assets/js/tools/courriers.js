@@ -78,6 +78,122 @@
     })
   });
 
+  /* Lettre libre : la disposition suit l'usage du pays et la fenêtre de l'enveloppe.
+     Fenêtre à droite (France, Belgique, Luxembourg, Suisse) : adresse vers 110 mm du bord gauche et 50 mm du haut.
+     Fenêtre à gauche (Québec, et certaines enveloppes suisses) : adresse alignée sur la marge gauche, même hauteur. */
+  const USAGE = {
+    fr: { fenetre: 'droite', date: 'droite', sign: 'droite', objet: 'Objet :', bye: 'Je vous prie d’agréer, Madame, Monsieur, l’expression de mes salutations distinguées.' },
+    be: { fenetre: 'droite', date: 'droite', sign: 'droite', objet: 'Objet :', bye: 'Je vous prie d’agréer, Madame, Monsieur, l’expression de mes salutations distinguées.' },
+    lu: { fenetre: 'droite', date: 'droite', sign: 'droite', objet: 'Objet :', bye: 'Je vous prie d’agréer, Madame, Monsieur, l’expression de mes salutations distinguées.' },
+    ch: { fenetre: 'droite', date: 'gauche', sign: 'gauche', objet: '', bye: 'Je vous prie d’agréer, Madame, Monsieur, mes salutations distinguées.' },
+    qc: { fenetre: 'gauche', date: 'gauche', sign: 'gauche', objet: 'Objet :', bye: 'Veuillez agréer, Madame, Monsieur, mes salutations distinguées.' }
+  };
+  const BYES = [
+    ['usage', 'Selon l’usage du pays'],
+    ['Je vous prie d’agréer, Madame, Monsieur, l’expression de mes salutations distinguées.', 'Salutations distinguées (formelle)'],
+    ['Veuillez agréer, Madame, Monsieur, mes salutations distinguées.', 'Veuillez agréer… (formelle, courte)'],
+    ['Je vous prie de recevoir, Madame, Monsieur, mes sincères salutations.', 'Sincères salutations'],
+    ['Avec mes remerciements, je vous adresse mes meilleures salutations.', 'Remerciements et meilleures salutations'],
+    ['Bien cordialement,', 'Bien cordialement (courante)']
+  ];
+  T({
+    id: 'lettre', cat: 'courriers', icon: '✉️', title: 'Lettre', desc: 'Écrivez votre courrier : expéditeur, destinataire, date et signature sont placés selon les usages du pays et la fenêtre de l’enveloppe.',
+    countries: O.TOUS, word: true,
+    form: (v, c) => [
+      { t: 'Votre lettre', fields: [
+        F.text('objet', 'Objet', { ph: 'Demande de remboursement' }),
+        F.sel('appel', 'Formule d’appel', [['Madame, Monsieur,', 'Madame, Monsieur,'], ['Madame,', 'Madame,'], ['Monsieur,', 'Monsieur,'], ['Maître,', 'Maître,'], ['Docteur,', 'Docteur,']], { autre: 'Ex. : Chère Madame,' }),
+        F.area('corps', 'Texte', { rows: 10, h: 'Laissez une ligne vide entre deux paragraphes.' }),
+        F.sel('bye', 'Formule de politesse', BYES, { autre: 'Votre propre formule' }),
+        F.text('pj', 'Pièces jointes (facultatif)', { ph: 'Copie de la facture n° 1042' }),
+        F.area('ps', 'Post-scriptum (facultatif)', { rows: 2 }),
+        F.text('cc', 'Copie à (facultatif)', { ph: 'Mon avocat, Me Leroy' })
+      ] },
+      { t: 'Mise en forme du texte', fields: [
+        F.seg('align', 'Alignement du texte', [['j', 'Justifié'], ['g', 'À gauche'], ['c', 'Centré'], ['d', 'À droite']]),
+        F.seg('taille', 'Taille du texte', [['p', 'Petite'], ['n', 'Normale'], ['g', 'Grande']], { d: () => 'n' }),
+        F.seg('interligne', 'Interligne', [['s', 'Serré'], ['n', 'Normal'], ['a', 'Aéré']], { d: () => 'n' }),
+        F.seg('espace', 'Espace entre paragraphes', [['p', 'Petit'], ['n', 'Normal'], ['g', 'Grand']], { d: () => 'n' }),
+        F.check('retrait', 'Retrait au début de chaque paragraphe'),
+        F.seg('objet_pos', 'Objet', [['g', 'À gauche'], ['c', 'Centré']], { d: () => 'g' }),
+        F.check('objet_sl', 'Objet souligné')
+      ] },
+      { t: 'Signature', fields: [
+        F.seg('sign_pos', 'Position', [['usage', 'Selon le pays'], ['g', 'À gauche'], ['c', 'Centrée'], ['d', 'À droite']], { d: () => 'usage' }),
+        F.image('sign_img', 'Image de votre signature (facultatif)'),
+        F.check('sign_cadre', 'Cadre pour signer à la main', { d: () => true, if: v => !v.sign_img })
+      ] },
+      Object.assign(D.moi('Expéditeur'), { fields: [F.text('moi_org', 'Entreprise ou organisme (facultatif)')].concat(D.moi().fields, [F.text('moi_qualite', 'Fonction sous la signature (facultatif)', { ph: 'Gérante' }), F.image('me_logo', 'Logo (facultatif)')]) }),
+      { t: 'Destinataire', fields: [
+        F.text('dest_nom', 'Nom ou organisme'),
+        F.text('dest_att', 'À l’attention de (facultatif)', { ph: 'Mme Martin, service clients' }),
+        F.text('dest_adr', 'Adresse'),
+        F.text('dest_cpville', 'Code postal et ville'),
+        F.text('dest_pays', 'Pays (si envoi à l’étranger)', { w: 1 })
+      ] },
+      { t: 'Envoi et références', fields: [
+        F.sel('mode', 'Mode d’envoi', [['', 'Courrier simple'], ['ar', c === 'qc' ? 'Courrier recommandé' : 'Lettre recommandée avec accusé de réception'], ['reco', 'Lettre recommandée'], ['mail', 'Envoyé aussi par courriel']]),
+        F.text('vref', 'Vos références', { w: 1 }),
+        F.text('nref', 'Nos références', { w: 1 })
+      ] },
+      { t: 'Date et présentation', fields: D.signatureFields().concat([
+        F.seg('fenetre', 'Enveloppe', [['droite', 'Fenêtre à droite'], ['gauche', 'Fenêtre à gauche'], ['sans', 'Sans fenêtre']], { d: c => USAGE[c].fenetre, h: 'L’adresse du destinataire tombe dans la fenêtre une fois la feuille pliée en trois.' }),
+        F.check('plis', 'Repères de pliage dans la marge', { d: () => true, if: v => v.fenetre !== 'sans' }),
+        F.seg('date_pos', 'Lieu et date', [['usage', 'Selon le pays'], ['g', 'À gauche'], ['d', 'À droite']], { d: () => 'usage' }),
+        F.seg('marges', 'Marges', [['e', 'Étroites'], ['n', 'Normales'], ['l', 'Larges']], { d: () => 'n', h: 'La fenêtre de l’enveloppe reste au même endroit, quelles que soient les marges.' })
+      ], D.styleFields()) }
+    ],
+    render: v => {
+      const u = USAGE[v.pays] || USAGE.fr, fen = v.fenetre || u.fenetre;
+      const m = { e: 15, n: 22, l: 28 }[v.marges] || 22;
+      const logo = D.logo(v.me_logo);
+      const from = [v.moi_org && `<strong>${E(v.moi_org)}</strong>`, v.moi_org ? E(v.moi_nom || '') : `<strong>${V(v.moi_nom, 18)}</strong>`, V(v.moi_adr, 24), V(v.moi_cpville, 18), v.moi_tel && E(v.moi_tel), v.moi_email && E(v.moi_email)].filter(Boolean);
+      const to = [`<strong>${V(v.dest_nom, 22)}</strong>`, v.dest_att && 'À l’attention de ' + E(v.dest_att), V(v.dest_adr, 22), V(v.dest_cpville, 18), v.dest_pays && E(String(v.dest_pays).toUpperCase())].filter(Boolean);
+      /* Expéditeur en haut ; destinataire à 50 mm du haut de la feuille (28 mm sous la marge de 22 mm). */
+      const exp = `<div class="lt-exp${fen === 'gauche' ? ' lt-d' : ''}">${logo}${from.join('<br>')}</div>`;
+      /* Fenêtre : 110 mm du bord gauche (à droite) ou la marge (à gauche), 50 mm du haut de la feuille, quelle que soit la marge. */
+      const dst = `<div class="lt-dst lt-${fen === 'gauche' ? 'g' : 'd'}" style="top:${50 - m}mm;left:${fen === 'gauche' ? Math.max(0, 22 - m) : 110 - m}mm">${to.join('<br>')}</div>`;
+      const tete = fen === 'sans' ? `<div class="lt-libre">${exp}<div class="lt-dst-libre${v.pays === 'qc' ? '' : ' lt-droite'}">${to.join('<br>')}</div></div>` : `<div class="lt-tete" style="height:${84 - m}mm">${exp}${dst}</div>`;
+      const dateD = v.date_pos === 'd' || (v.date_pos !== 'g' && u.date === 'droite');
+      const date = `<p class="lt-date${dateD ? ' r' : ''}">${v.lieu ? E(v.lieu) + ', le ' : 'Le '}${O.dv(v.date)}</p>`;
+      const mode = { ar: v.pays === 'qc' ? 'Courrier recommandé' : 'Lettre recommandée avec accusé de réception', reco: 'Lettre recommandée', mail: 'Envoyé également par courriel' }[v.mode];
+      const refs = [v.vref && 'Vos réf. : ' + E(v.vref), v.nref && 'Nos réf. : ' + E(v.nref)].filter(Boolean).join(' · ');
+      const al = { j: 'j', g: '', c: 'c', d: 'r' }[v.align || 'j'];
+      const sp = v.sign_pos && v.sign_pos !== 'usage' ? v.sign_pos : u.sign === 'gauche' ? 'g' : 'd';
+      const paras = String(v.corps || '').split(/\n\s*\n/).map(x => x.trim()).filter(Boolean);
+      const bye = !v.bye || v.bye === 'usage' ? u.bye : v.bye;
+      const flow = [
+        tete, date,
+        mode ? `<p class="lt-mode"><strong>${mode}</strong></p>` : '',
+        refs ? `<p class="small">${refs}</p>` : '',
+        `<p class="objet${v.objet_pos === 'c' ? ' c' : ''}"><strong>${u.objet ? u.objet + ' ' : ''}${v.objet_sl ? '<u>' + V(v.objet, 30) + '</u>' : V(v.objet, 30)}</strong></p>`,
+        `<p class="lt-appel">${E(v.appel || 'Madame, Monsieur,')}</p>`,
+        ...(paras.length ? paras.map(x => `<p class="${al} lt-corps">${O.nl(x)}</p>`) : [`<p class="${al}">${V('', 60)}</p>`]),
+        `<p class="${al}">${E(bye)}</p>`,
+        `<div class="signature lt-sign lt-s${sp}"><p>${V(v.moi_nom, 18)}${v.moi_qualite ? '<br><span class="small">' + E(v.moi_qualite) + '</span>' : ''}</p>${O.safeImg(v.sign_img) ? `<img class="lt-simg" src="${O.safeImg(v.sign_img)}" alt="">` : v.sign_cadre === false ? '<div class="lt-sblanc"></div>' : '<div class="signbox"></div>'}</div>`,
+        v.ps ? `<p class="${al} lt-ps"><strong>P.-S. :</strong> ${O.nl(v.ps)}</p>` : '',
+        v.pj ? `<p class="small lt-pj"><strong>Pièce${/,|;| et /.test(v.pj) ? 's' : ''} jointe${/,|;| et /.test(v.pj) ? 's' : ''} :</strong> ${E(v.pj)}</p>` : '',
+        v.cc ? `<p class="small"><strong>Copie à :</strong> ${E(v.cc)}</p>` : ''
+      ];
+      /* Repères de pliage en trois (99 et 198 mm sur A4), dessinés dans la marge gauche de la première page. */
+      const calque = v.plis === false || fen === 'sans' ? '' : '<i class="lt-pli" style="top:33.333%"></i><i class="lt-pli" style="top:66.667%"></i>';
+      const mise = ` lt-t${v.taille || 'n'} lt-i${v.interligne || 'n'} lt-e${v.espace || 'n'}${v.retrait ? ' lt-retrait' : ''}`;
+      return { paper: { w: 210, h: 297, m }, cls: 'letter lt ' + D.cls(v) + mise, flow, calque };
+    },
+    docTitle: v => ['Lettre', v.objet, v.dest_nom].filter(Boolean).join(' '),
+    ex: () => ({ objet: 'Demande de remboursement d’un trop-perçu', appel: 'Madame, Monsieur,', corps: 'Le 3 novembre, j’ai réglé deux fois la facture n° 1042, d’un montant de 86,40 €, par virement.\n\nJe vous remercie de bien vouloir me rembourser le second paiement sur le compte d’où il provient, ou de le déduire de ma prochaine facture.\n\nJe reste à votre disposition pour tout renseignement complémentaire.', pj: 'Copie des deux virements', moi_nom: 'Camille Durand', moi_adr: '21 rue des Lilas', moi_cpville: '44000 Nantes', moi_tel: '06 12 34 56 78', dest_nom: 'Énergies de l’Ouest', dest_att: 'Mme Martin, service clients', dest_adr: '10 boulevard Océan', dest_cpville: '44100 Nantes', vref: 'Client 558 210', lieu: 'Nantes', mode: '' }),
+    legal: c => ({
+      points: ({
+        fr: ['Disposition française courante : expéditeur en haut à gauche, destinataire à droite (fenêtre d’enveloppe), lieu et date à droite, signature à droite.', 'Pour une preuve d’envoi et de réception, choisissez la lettre recommandée avec accusé de réception.'],
+        be: ['Disposition belge courante : expéditeur en haut à gauche, destinataire à droite dans la fenêtre de l’enveloppe, date à droite.', 'Pour une preuve d’envoi, préférez le recommandé.'],
+        lu: ['Disposition courante : expéditeur en haut à gauche, destinataire à droite dans la fenêtre de l’enveloppe, date à droite.'],
+        ch: ['Usage suisse : destinataire dans la fenêtre (à droite ou à gauche selon l’enveloppe), lieu et date alignés à gauche, objet en gras sans la mention « Objet », signature à gauche.', 'Pour une preuve de remise, choisissez l’envoi recommandé (« Recommandé »).'],
+        qc: ['Usage québécois : présentation alignée à gauche (date, vedette, objet, signature). L’adresse du destinataire se place pour une enveloppe à fenêtre à gauche.']
+      })[c],
+      src: []
+    })
+  });
+
   T({
     id: 'feuille-signatures', cat: 'courriers', icon: '🖊️', title: 'Pétition et émargement', desc: 'Feuilles de signatures pour pétition, formation, réunion ou assemblée.',
     word: true,

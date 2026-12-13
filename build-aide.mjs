@@ -57,6 +57,11 @@ export const AIDE = {
   'affiche-immobiliere': ['Une affiche « À vendre » ou « À louer » pour une vitrine ou une fenêtre, avec photos, caractéristiques du bien et classe énergie.', []],
   'etiquette-energie': ['Les étiquettes énergie et climat à afficher sur une annonce : DPE et GES en France, PEB en Wallonie ou à Bruxelles, à imprimer à la taille voulue.', []],
   'etiquette-boite-lettres': ['Des étiquettes nettes pour la boîte aux lettres, avec ou sans « Stop pub », plusieurs par feuille, à découper.', []],
+  'lettre': ['Pour tout courrier : réclamation, demande, réponse à une administration ou lettre personnelle. Vous écrivez le texte ; l’expéditeur, le destinataire, la date, l’objet et la signature sont placés selon les usages du pays choisi, et l’adresse tombe dans la fenêtre de l’enveloppe une fois la feuille pliée en trois.', [
+    ['Comment plier la lettre pour l’enveloppe à fenêtre ?', 'En trois, le long des petits repères tracés dans la marge gauche (au tiers et aux deux tiers de la hauteur). L’adresse du destinataire apparaît alors dans la fenêtre. Choisissez « Fenêtre à droite » ou « Fenêtre à gauche » selon votre enveloppe.'],
+    ['La présentation change-t-elle selon le pays ?', 'Oui. En France, en Belgique et au Luxembourg, la date et la signature sont à droite. En Suisse, le lieu, la date et la signature sont alignés à gauche, et l’objet est en gras sans la mention « Objet ». Au Québec, tout est aligné à gauche.'],
+    ['Puis-je modifier la lettre dans Word ?', 'Oui : le bouton Word donne un fichier modifiable, avec l’expéditeur et le destinataire à la même place.']
+  ]],
   'lettre-resiliation': ['Pour mettre fin à une mutuelle, une assurance, un bail, un abonnement ou une salle de sport. Choisissez le type de contrat, la lettre est rédigée ; il ne reste qu’à vérifier et signer.', [
     ['Faut-il envoyer la lettre en recommandé ?', 'Ce n’est pas toujours obligatoire, mais le recommandé ou un envoi avec preuve vous protège en cas de contestation sur la date.'],
   ]],

@@ -313,7 +313,7 @@ body.pe-open footer.bottom{display:none}
 
 .work{display:grid;grid-template-columns:minmax(330px,430px) 1fr;gap:20px;align-items:start}
 .panel{min-width:0}
-.paysbar{margin-bottom:12px}.paysbar>span,.lab,.fld label{display:block;font-weight:620;font-size:13px;margin-bottom:5px}
+.paysbar{margin-bottom:14px}.paysbar select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-size:15.5px;font-weight:650}.paysbar .hint{margin:6px 0 0;font-size:13px;color:var(--mute)}.paysbar>label,.paysbar>span,.lab,.fld label{display:block;font-weight:620;font-size:13px;margin-bottom:5px}
 details{background:var(--card);border:1px solid var(--line);border-radius:var(--r);margin-bottom:10px}
 summary{cursor:pointer;padding:13px 16px;font-weight:700;list-style:none;display:flex;justify-content:space-between;align-items:center}
 summary::-webkit-details-marker{display:none}
@@ -488,6 +488,19 @@ button.res-row{cursor:pointer}
 .letter .expediteur{width:80mm}
 .letter .destinataire{margin:8mm 0 10mm auto;width:75mm}
 .letter .objet{margin-top:6mm}
+.lt .lt-tete{position:relative;height:62mm}
+.lt .lt-exp{position:absolute;top:0;left:0;width:80mm}.lt .lt-exp.lt-d{left:auto;right:0;text-align:right}
+.lt .lt-dst{position:absolute;top:28mm;width:76mm}.lt .lt-dst.lt-d{left:88mm}.lt .lt-dst.lt-g{left:0}
+.lt .lt-libre .lt-dst-libre{margin:8mm 0 8mm;width:76mm}.lt .lt-libre .lt-droite{margin-left:88mm}
+.lt .lt-date{margin:0 0 5mm}.lt .lt-pj{margin-top:6mm}.lt .lt-ps{margin-top:5mm}
+.lt .lt-sign.lt-sg{margin-left:0}.lt .lt-sign.lt-sc{margin-left:auto;margin-right:auto;text-align:center}.lt .lt-sign.lt-sd{margin-left:auto}
+.lt .lt-simg{display:block;max-width:60mm;max-height:24mm;object-fit:contain;margin-top:2mm}.lt .lt-sblanc{height:20mm}
+.lt .lt-exp .logo{display:block;max-height:16mm;max-width:50mm;margin-bottom:2mm}
+.page.lt.lt-tp{font-size:9pt}.page.lt.lt-tg{font-size:11.5pt}
+.page.lt.lt-is{line-height:1.3}.page.lt.lt-ia{line-height:1.8}
+.page.lt.lt-ep p{margin-bottom:1.5mm}.page.lt.lt-eg p{margin-bottom:5mm}
+.page.lt.lt-retrait p.lt-corps{text-indent:10mm}
+.calque{position:absolute;inset:0;pointer-events:none}.lt-pli{position:absolute;left:6mm;width:6mm;border-top:.3mm solid #b9b6cc}
 .li{display:flex;gap:2.2mm;align-items:flex-start;margin-bottom:1mm}
 .li .dot{flex:none;width:1.6mm;height:1.6mm;border-radius:50%;margin-top:.62em;background:#4B36E3}
 .writeline{border-bottom:.3mm dotted #9a96b3;height:8mm}
@@ -711,8 +724,13 @@ button.res-row{cursor:pointer}
 }
 @media (max-width:640px){
   .top{flex-wrap:wrap;gap:8px;padding:8px 14px}
-  .top .brand{margin-right:auto}
-  .top nav{order:3;width:100%;gap:18px;overflow-x:auto;font-size:14px;margin:0}
+  .top .brand{margin-right:auto;font-size:21px}
+  .top .brand img,.top .brand svg{width:34px;height:34px}
+  #paysTop{max-width:116px;padding-left:12px;padding-right:26px}
+  .top nav{order:3;width:100%;gap:6px;overflow-x:auto;font-size:14.5px;margin:0 -14px;padding:0 14px;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent)}
+  .top nav::-webkit-scrollbar{display:none}
+  .top nav a{padding:10px 8px;border-radius:99px}
+  .top nav a:first-child{padding-left:0}
   .wrap{padding:0 14px}
   .hero{padding:32px 0 26px}
   .tools{grid-template-columns:1fr}
@@ -774,3 +792,12 @@ select.etat{border:1px solid transparent;border-radius:99px;padding:5px 10px;fon
 .aide-liens a:hover{border-color:var(--iris);color:var(--iris)}
 body.pe-open .aide{display:none}
 @media print{.aide{display:none}}
+
+/* Écrans tactiles : des cibles assez grandes pour le doigt (au moins 40 px). */
+@media (pointer:coarse){
+  .seg button,.btn.sm,.lnk{min-height:40px}
+  .aide-liens a{padding:9px 14px}
+  .crumb a{display:inline-block;padding:8px 0}
+  .swatches button{width:34px;height:34px}
+  .fav{min-width:40px;min-height:40px}
+}

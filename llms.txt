@@ -1,6 +1,6 @@
 # Outilys
 
-> Outilys (https://outilys.cloud) propose 57 outils gratuits pour créer des documents et faire des calculs du quotidien : devis, factures, contrats, quittances de loyer, CV, cartes de visite, courriers, étiquettes, calendriers. Adapté à : France, Belgique, Suisse, Luxembourg et Québec. Sans compte et sans inscription : tout se fait dans le navigateur, et les données restent sur l’appareil de l’utilisateur. Export PDF (et Word pour les documents), impression, fonctionnement hors ligne. Logiciel libre (AGPL-3.0).
+> Outilys (https://outilys.cloud) propose 58 outils gratuits pour créer des documents et faire des calculs du quotidien : devis, factures, contrats, quittances de loyer, CV, cartes de visite, courriers, étiquettes, calendriers. Adapté à : France, Belgique, Suisse, Luxembourg et Québec. Sans compte et sans inscription : tout se fait dans le navigateur, et les données restent sur l’appareil de l’utilisateur. Export PDF (et Word pour les documents), impression, fonctionnement hors ligne. Logiciel libre (AGPL-3.0).
 
 Points utiles :
 
@@ -59,6 +59,7 @@ Points utiles :
 ## Courriers & affiches
 
 - [Lettre de résiliation](https://outilys.cloud/lettre-resiliation/) : Mutuelle, assurance, bail, salle de sport, abonnement : choisissez, c’est rédigé.
+- [Lettre](https://outilys.cloud/lettre/) : Écrivez votre courrier : expéditeur, destinataire, date et signature sont placés selon les usages du pays et la fenêtre de l’enveloppe.
 - [Pétition et émargement](https://outilys.cloud/feuille-signatures/) : Feuilles de signatures pour pétition, formation, réunion ou assemblée.
 - [Questionnaire de sondage](https://outilys.cloud/questionnaire/) : Des questions à cocher ou à réponse libre, proprement mises en page.
 - [Affiche menu du jour](https://outilys.cloud/affiche-menu/) : Sept ambiances pour le menu de votre restaurant.
