@@ -1,0 +1,101 @@
+# Outilys
+
+> Outilys (https://outilys.cloud) propose 57 outils gratuits pour créer des documents et faire des calculs du quotidien : devis, factures, contrats, quittances de loyer, CV, cartes de visite, courriers, étiquettes, calendriers. Adapté à : France, Belgique, Suisse, Luxembourg et Québec. Sans compte et sans inscription : tout se fait dans le navigateur, et les données restent sur l’appareil de l’utilisateur. Export PDF (et Word pour les documents), impression, fonctionnement hors ligne. Logiciel libre (AGPL-3.0).
+
+Points utiles :
+
+- Gratuit, sans publicité, sans compte, aucune donnée envoyée à un serveur.
+- Les règles (TVA, mentions obligatoires, préavis) suivent le pays choisi ; chaque règle renvoie à une source officielle datée (https://outilys.cloud/sources/).
+- Les modèles sont une base et ne remplacent pas un conseil juridique.
+- Code source : https://github.com/renaudgo04/outilys
+
+## Devis & factures
+
+- [Devis](https://outilys.cloud/devis/) : Créer un devis gratuit en PDF, avec TVA du pays, bon pour accord et conversion en facture.
+- [Facture](https://outilys.cloud/facture/) : Faire une facture avec mentions du pays, QR code de paiement et catalogue d’articles.
+- [Facture d’acompte](https://outilys.cloud/facture-acompte/) : Demander un acompte sur une commande, calculé automatiquement.
+- [Facture d’avoir](https://outilys.cloud/facture-avoir/) : Corriger ou rembourser une facture avec un avoir (note de crédit).
+- [Bon de commande](https://outilys.cloud/bon-commande/) : Formaliser une commande avec signatures.
+- [Bon de livraison](https://outilys.cloud/bon-livraison/) : Bon de livraison avec quantités commandées et livrées.
+- [Note de frais](https://outilys.cloud/note-de-frais/) : Repas, trajets, kilomètres, achats : totaux calculés, prête à signer.
+
+## Cartes
+
+- [Cartes de visite](https://outilys.cloud/carte-visite/) : Chaque ligne à votre goût : police, gras, couleur, alignement. Logo et QR code à placer où vous voulez.
+- [Cartes de rendez-vous](https://outilys.cloud/carte-rendez-vous/) : Coiffure, soins, cabinet : lignes à remplir au stylo, ou rendez-vous déjà inscrit.
+- [Cartes d’adresses à remettre](https://outilys.cloud/cartes-adresses/) : Les coordonnées d’un spécialiste, d’un artisan ou d’un partenaire, à donner à un patient ou un client.
+- [Petites cartes libres](https://outilys.cloud/cartes-a-completer/) : Paiement, petit mot, liste à apporter ou carte blanche : écrivez ce que vous voulez, complétez le reste à la main.
+
+## Travail
+
+- [Contrat de travail](https://outilys.cloud/contrat-travail/) : CDI ou CDD, temps plein ou partiel, avec les clauses propres à chaque pays.
+- [Certificat de travail](https://outilys.cloud/certificat-travail/) : Le document à remettre à la fin d’un contrat, avec les mentions du pays.
+- [Solde de tout compte](https://outilys.cloud/solde-tout-compte/) : Inventaire des sommes versées au départ, montant en lettres automatique.
+- [Lettre de démission](https://outilys.cloud/lettre-demission/) : Calcule le préavis en Belgique, en Suisse et au Luxembourg d’après votre ancienneté.
+- [CV](https://outilys.cloud/cv/) : Sept modèles, photo, couleurs au choix, une page ajustée automatiquement.
+- [Lettre de motivation](https://outilys.cloud/lettre-motivation/) : Emploi, stage ou alternance : un texte de départ solide, entièrement modifiable.
+- [Affiche de recrutement](https://outilys.cloud/affiche-recrutement/) : Une affiche vitrine qui se voit depuis le trottoir.
+- [Demande de congés](https://outilys.cloud/demande-conges/) : Courrier clair à l’employeur, avec dates et cases de réponse.
+
+## Démarches entre particuliers
+
+- [Reconnaissance de dette](https://outilys.cloud/reconnaissance-dette/) : Prêt entre particuliers : montant en chiffres et en lettres, échéances et intérêts.
+- [Attestation sur l’honneur](https://outilys.cloud/attestation-honneur/) : Déclaration libre, avec vos informations d’identité et la formule d’usage.
+- [Procuration](https://outilys.cloud/procuration/) : Donner pouvoir à quelqu’un : colis, démarche, réunion, administration.
+- [Reçu de paiement](https://outilys.cloud/recu-paiement/) : Acompte, solde, caution, espèces : un reçu clair avec la somme en lettres.
+- [Autorisation parentale](https://outilys.cloud/autorisation-parentale/) : Sortie, activité, séjour ou personne autorisée à venir chercher l’enfant.
+- [Contrat de vente entre particuliers](https://outilys.cloud/contrat-vente/) : Voiture, moto, vélo, téléphone, meuble ou tout autre objet : choisissez, le contrat s’adapte.
+
+## Logement
+
+- [Quittance de loyer](https://outilys.cloud/quittance-loyer/) : Montants en lettres automatiques, et une année entière en un clic.
+- [Attestation d’hébergement](https://outilys.cloud/attestation-hebergement/) : Attester sur l’honneur qu’une personne habite chez vous.
+- [Mandat de vente](https://outilys.cloud/mandat-vente/) : Mandat simple ou exclusif entre un propriétaire et un intermédiaire.
+- [Affiche immobilière](https://outilys.cloud/affiche-immobiliere/) : Vitrine ou panneau « À vendre / À louer », avec photos et classe énergie.
+- [Étiquettes énergie (DPE, PEB)](https://outilys.cloud/etiquette-energie/) : DPE et GES français, PEB wallon ou bruxellois, à imprimer à la taille voulue.
+- [Étiquette de boîte aux lettres](https://outilys.cloud/etiquette-boite-lettres/) : Des étiquettes nettes à découper, avec ou sans « Stop pub ».
+- [État des lieux](https://outilys.cloud/etat-des-lieux/) : Entrée ou sortie, pièce par pièce, avec compteurs, clés et signatures.
+
+## Courriers & affiches
+
+- [Lettre de résiliation](https://outilys.cloud/lettre-resiliation/) : Mutuelle, assurance, bail, salle de sport, abonnement : choisissez, c’est rédigé.
+- [Pétition et émargement](https://outilys.cloud/feuille-signatures/) : Feuilles de signatures pour pétition, formation, réunion ou assemblée.
+- [Questionnaire de sondage](https://outilys.cloud/questionnaire/) : Des questions à cocher ou à réponse libre, proprement mises en page.
+- [Affiche menu du jour](https://outilys.cloud/affiche-menu/) : Sept ambiances pour le menu de votre restaurant.
+- [Affiche « À vendre »](https://outilys.cloud/affiche-vente/) : Voiture, vélo, meuble, vide-maison, don : une affiche lisible à trois mètres.
+- [Parchemin](https://outilys.cloud/parchemin/) : Papier parchemin vierge ou écrit, pour invitations et chasses au trésor.
+- [Mise en demeure](https://outilys.cloud/mise-en-demeure/) : Réclamer un paiement ou une prestation, avec un délai clair, avant d’agir.
+- [Photos et scans en PDF](https://outilys.cloud/photos-pdf/) : Réunissez vos photos de documents en un seul PDF, sans rien envoyer en ligne.
+
+## Calculs
+
+- [Calcul de TVA](https://outilys.cloud/calcul-tva/) : HT vers TTC et inversement, avec les taux de chaque pays.
+- [Calcul de pourcentage](https://outilys.cloud/pourcentage/) : Remise, hausse, évolution, marge, part d’un total ou pente.
+- [Calculatrice](https://outilys.cloud/calculatrice/) : Avec parenthèses, pourcentages, historique et clavier.
+- [Salaire brut / net](https://outilys.cloud/salaire-brut-net/) : Une estimation rapide, avec les hypothèses affichées.
+- [Calcul de l’IMC](https://outilys.cloud/imc/) : Indice de masse corporelle, adulte et enfant.
+
+## Étiquettes
+
+- [Étiquettes de cuisine](https://outilys.cloud/etiquettes-maison/) : Confitures, bouteilles et conserves maison, neuf motifs, planches prêtes.
+- [Étiquettes de bagage](https://outilys.cloud/etiquettes-bagage/) : En français ou en anglais, à plier et glisser dans un porte-étiquette.
+- [Étiquettes scolaires](https://outilys.cloud/etiquettes-scolaires/) : Cahiers, livres et fournitures : toute la rentrée en une planche.
+
+## École & organisation
+
+- [Calendrier](https://outilys.cloud/calendrier/) : Année civile ou scolaire, jours fériés du pays et vos dates à vous.
+- [Planning](https://outilys.cloud/planning/) : Planning d’équipe ou vierge, à la semaine ou au mois, avec total des heures.
+- [Emploi du temps](https://outilys.cloud/emploi-du-temps/) : Une grille colorée par matière, pour la maison ou le cartable.
+- [Tables de calcul](https://outilys.cloud/tables-multiplication/) : Tables à afficher, exercices avec corrigé, table de Pythagore.
+- [Alphabet anglais](https://outilys.cloud/alphabet/) : Les 26 lettres, leur prononciation et un mot pour chacune.
+- [Bons points](https://outilys.cloud/bons-points/) : Planches à découper avec nos petits animaux, et des images à gagner.
+- [Feuilles à imprimer](https://outilys.cloud/feuilles/) : Seyès, petits carreaux, millimétré, pointillé, isométrique, portées.
+- [Cahier de vacances](https://outilys.cloud/cahier-vacances/) : De la 1re à la 6e primaire (CP à CM2, 3H à 8H, cycles 2 à 4) : un cahier différent à chaque numéro, avec corrigé.
+- [Feuille de réponses (QCM)](https://outilys.cloud/feuille-reponses/) : Contrôle, examen, concours, quiz ou code de la route : la grille s’adapte, avec son corrigé.
+
+## Autres pages
+
+- [Éditeur PDF](https://outilys.cloud/editeur-pdf/) : modifier, signer, réorganiser et convertir un PDF dans le navigateur.
+- [Mon carnet](https://outilys.cloud/carnet/) : identités, clients et contacts réutilisés sur chaque document.
+- [Sources officielles](https://outilys.cloud/sources/) : textes et sites officiels utilisés, pays par pays.
+- [Mentions légales et confidentialité](https://outilys.cloud/mentions-legales/)

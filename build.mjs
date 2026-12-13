@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
+import crypto from 'node:crypto';
 import { AIDE, FAQ_COMMUNE } from './build-aide.mjs';
 
 const ROOT = path.dirname(new URL(import.meta.url).pathname);
@@ -15,6 +16,9 @@ for (const s of scripts) vm.runInContext(fs.readFileSync(path.join(ROOT, 'assets
 const O = window.O;
 const esc = s => O.esc(s);
 const VERSION = Date.now().toString(36);
+const EMPREINTES = {};
+// Clé IndexNow (Bing, Yandex, Seznam, Naver) : publique par nature, elle prouve seulement que le site est à nous.
+const INDEXNOW = '6f1c2a9e4b7d4e0f8a3c5b1d9e2f7a64';
 
 const PAYS_NOMS = c => (c || []).map(x => O.PAYS[x] && O.PAYS[x].nom).filter(Boolean);
 const liste = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' ou ' + a[a.length - 1];
@@ -64,13 +68,15 @@ ${scripts.concat(page === 'pdf' ? ['pdfedit', 'site'] : ['site']).map(s => `<scr
 `;
   fs.mkdirSync(path.join(ROOT, dir || '.'), { recursive: true });
   fs.writeFileSync(path.join(ROOT, dir || '.', page === '404' ? '404.html' : 'index.html'), out);
+  if (!noindex) EMPREINTES[dir ? dir + '/' : ''] = crypto.createHash('sha256').update(out.replace(/\?v=[a-z0-9]+/g, '')).digest('hex').slice(0, 16);
 }
 
 const fil = items => ({ '@type': 'BreadcrumbList', itemListElement: items.map(([name, u], i) => ({ '@type': 'ListItem', position: i + 1, name, item: SITE + '/' + u })) });
 const faqLd = faq => ({ '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) });
 
 html({ dir: '', page: 'home', title: 'Outilys — devis, factures, contrats et outils gratuits en ligne', desc: 'Créez gratuitement devis, factures, contrats, quittances, CV et cartes de visite en PDF. Sans compte, adapté à la France, la Belgique, la Suisse, le Luxembourg et le Québec.',
-  ld: [{ '@type': 'WebSite', name: 'Outilys', url: SITE + '/', inLanguage: 'fr' }],
+  ld: [{ '@type': 'WebSite', name: 'Outilys', alternateName: 'outilys.cloud', url: SITE + '/', inLanguage: 'fr', description: 'Devis, factures, contrats, cartes, courriers et calculs du quotidien : 57 outils gratuits, sans compte, pour la France, la Belgique, la Suisse, le Luxembourg et le Québec. Les données restent sur l’appareil.', publisher: { '@type': 'Person', name: 'Renaud Godefroid' } },
+    { '@type': 'SoftwareSourceCode', name: 'Outilys', codeRepository: 'https://github.com/renaudgo04/outilys', license: 'https://www.gnu.org/licenses/agpl-3.0.html', programmingLanguage: 'JavaScript', url: SITE + '/' }],
   aide: `<section class="aide wrap" aria-labelledby="aide-h"><h2 id="aide-h">Tous les outils</h2>${O.CATS.map(c => `<h3>${esc(c.name)}</h3><ul class="aide-liens">${O.tools.filter(t => t.cat === c.id).map(t => `<li><a href="${t.id}/">${esc(t.title)}</a></li>`).join('')}</ul>`).join('')}</section>` });
 
 for (const t of O.tools) {
@@ -117,8 +123,58 @@ html({
 });
 
 const urls = ['', ...O.tools.map(t => t.id + '/'), 'editeur-pdf/', 'mes-documents/', 'carnet/', 'sources/', 'mentions-legales/'];
-fs.writeFileSync(path.join(ROOT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(u => `<url><loc>${SITE}/${u}</loc><lastmod>${O.MAJ}</lastmod></url>`).join('\n')}\n</urlset>\n`);
-fs.writeFileSync(path.join(ROOT, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${SITE}/sitemap.xml\n`);
+// Date de dernière modification : ne change que si le contenu de la page change (sinon Google ignore les dates).
+const DATES_F = path.join(ROOT, 'dates-pages.json');
+const anciennes = fs.existsSync(DATES_F) ? JSON.parse(fs.readFileSync(DATES_F, 'utf8')) : {};
+const AUJOURDHUI = new Date().toISOString().slice(0, 10);
+const dates = {};
+for (const u of urls) {
+  if (!EMPREINTES.hasOwnProperty(u)) throw new Error('Page absente du sitemap : ' + u);
+  const a = anciennes[u];
+  dates[u] = a && a.h === EMPREINTES[u] ? a : { h: EMPREINTES[u], d: AUJOURDHUI };
+}
+fs.writeFileSync(DATES_F, JSON.stringify(dates, null, 1) + '\n');
+fs.writeFileSync(path.join(ROOT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(u => `<url><loc>${SITE}/${u}</loc><lastmod>${dates[u].d}</lastmod></url>`).join('\n')}\n</urlset>\n`);
+
+// Robots : tout est ouvert, aux moteurs comme aux assistants IA (les pages ne contiennent aucune donnée personnelle).
+const ROBOTS_IA = ['Googlebot', 'Google-Extended', 'Bingbot', 'Applebot', 'Applebot-Extended', 'DuckDuckBot', 'Qwantbot', 'OAI-SearchBot', 'ChatGPT-User', 'GPTBot', 'Claude-SearchBot', 'Claude-User', 'ClaudeBot', 'PerplexityBot', 'Perplexity-User', 'MistralAI-User', 'Meta-ExternalAgent', 'CCBot'];
+fs.writeFileSync(path.join(ROOT, 'robots.txt'), `# Outilys — ${SITE}
+# Le site est public et sans données personnelles : moteurs de recherche et assistants IA sont les bienvenus.
+# Résumé du site pour les IA : ${SITE}/llms.txt
+
+User-agent: *
+Allow: /
+Content-Signal: search=yes, ai-input=yes, ai-train=yes
+
+${ROBOTS_IA.map(b => `User-agent: ${b}`).join('\n')}
+Allow: /
+
+Sitemap: ${SITE}/sitemap.xml
+`);
+
+// llms.txt : présentation du site pour les assistants IA (format llmstxt.org).
+const pays = Object.values(O.PAYS).map(p => p.nom);
+fs.writeFileSync(path.join(ROOT, 'llms.txt'), `# Outilys
+
+> Outilys (${SITE}) propose ${O.tools.length} outils gratuits pour créer des documents et faire des calculs du quotidien : devis, factures, contrats, quittances de loyer, CV, cartes de visite, courriers, étiquettes, calendriers. Adapté à : ${pays.slice(0, -1).join(', ')} et ${pays[pays.length - 1]}. Sans compte et sans inscription : tout se fait dans le navigateur, et les données restent sur l’appareil de l’utilisateur. Export PDF (et Word pour les documents), impression, fonctionnement hors ligne. Logiciel libre (AGPL-3.0).
+
+Points utiles :
+
+- Gratuit, sans publicité, sans compte, aucune donnée envoyée à un serveur.
+- Les règles (TVA, mentions obligatoires, préavis) suivent le pays choisi ; chaque règle renvoie à une source officielle datée (${SITE}/sources/).
+- Les modèles sont une base et ne remplacent pas un conseil juridique.
+- Code source : https://github.com/renaudgo04/outilys
+
+${O.CATS.map(c => `## ${c.name}\n\n${O.tools.filter(t => t.cat === c.id).map(t => `- [${t.title}](${SITE}/${t.id}/) : ${t.desc}`).join('\n')}`).join('\n\n')}
+
+## Autres pages
+
+- [Éditeur PDF](${SITE}/editeur-pdf/) : modifier, signer, réorganiser et convertir un PDF dans le navigateur.
+- [Mon carnet](${SITE}/carnet/) : identités, clients et contacts réutilisés sur chaque document.
+- [Sources officielles](${SITE}/sources/) : textes et sites officiels utilisés, pays par pays.
+- [Mentions légales et confidentialité](${SITE}/mentions-legales/)
+`);
+fs.writeFileSync(path.join(ROOT, INDEXNOW + '.txt'), INDEXNOW);
 const icon = (file, size, purpose) => ({ src: 'assets/img/' + file, sizes: size + 'x' + size, type: 'image/png', purpose });
 const shortcut = id => ({ name: O.map[id].title, url: './' + id + '/', icons: [icon('icon-192.png', 192, 'any')] });
 fs.writeFileSync(path.join(ROOT, 'manifest.webmanifest'), JSON.stringify({ id: './', name: 'Outilys — documents et outils gratuits', short_name: 'Outilys', description: 'Devis, factures, contrats, cartes et courriers, gratuits et hors ligne.', lang: 'fr', start_url: './', scope: './', display: 'standalone', background_color: '#FAF9F5', theme_color: '#4B36E3', categories: ['business', 'productivity', 'utilities'], icons: [icon('icon-192.png', 192, 'any'), icon('icon-512.png', 512, 'any'), icon('icon-maskable-512.png', 512, 'maskable')], shortcuts: ['facture', 'devis', 'carte-visite', 'quittance-loyer'].map(shortcut) }, null, 1));

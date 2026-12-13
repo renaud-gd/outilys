@@ -36,6 +36,8 @@ Avant de proposer une modification : `node verifier.mjs` (syntaxe, construction,
 | `assets/js/data.js` | Pays, taux, sources officielles |
 | `assets/js/tools/*.js` | Les outils, par rubrique |
 | `build.mjs`, `build-aide.mjs` | Pages par outil (titres, aide, questions fréquentes, données structurées), sitemap, manifest, service worker |
+| `verifier.mjs` | Vérifications automatiques (syntaxe, pages, référencement) |
+| `llms.txt` (généré) | Présentation du site pour les assistants IA |
 
 Le code est volontairement simple : du JavaScript classique, sans framework ni étape de compilation.
 

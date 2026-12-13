@@ -45,6 +45,9 @@ for (const u of urls) {
 if (urls.length !== pages.length) ko(`Sitemap : ${urls.length} adresses pour ${pages.length} pages`);
 if (!/Sitemap: https:\/\/outilys\.cloud\/sitemap\.xml/.test(fs.readFileSync(path.join(ROOT, 'robots.txt'), 'utf8'))) ko('robots.txt : sitemap absent');
 JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.webmanifest'), 'utf8'));
+if (/^Disallow:\s*\/\s*$/m.test(fs.readFileSync(path.join(ROOT, 'robots.txt'), 'utf8'))) ko('robots.txt : le site est bloqué');
+const llms = fs.readFileSync(path.join(ROOT, 'llms.txt'), 'utf8');
+for (const u of urls) if (u !== 'https://outilys.cloud/' && !llms.includes(u) && !/mes-documents/.test(u)) ko(`llms.txt : ${u} absent`);
 if (!fs.existsSync(path.join(ROOT, '404.html'))) ko('404.html absent');
 
 if (erreurs.length) { console.error('\n' + erreurs.length + ' problème(s) :\n- ' + erreurs.join('\n- ')); process.exit(1); }

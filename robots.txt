@@ -1,3 +1,29 @@
+# Outilys — https://outilys.cloud
+# Le site est public et sans données personnelles : moteurs de recherche et assistants IA sont les bienvenus.
+# Résumé du site pour les IA : https://outilys.cloud/llms.txt
+
 User-agent: *
 Allow: /
+Content-Signal: search=yes, ai-input=yes, ai-train=yes
+
+User-agent: Googlebot
+User-agent: Google-Extended
+User-agent: Bingbot
+User-agent: Applebot
+User-agent: Applebot-Extended
+User-agent: DuckDuckBot
+User-agent: Qwantbot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: GPTBot
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: ClaudeBot
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: MistralAI-User
+User-agent: Meta-ExternalAgent
+User-agent: CCBot
+Allow: /
+
 Sitemap: https://outilys.cloud/sitemap.xml
