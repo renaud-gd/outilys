@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Outilys">
+<rect width="64" height="64" rx="18" fill="#4B36E3"/>
+<path d="M32 9c7 7 9.500 14 9.500 20 0 7-4 12.500-9.500 17-5.500-4.500-9.500-10-9.500-17 0-6 2.500-13 9.500-20z" fill="#fff"/>
+<path d="M10 23c10 0 17 6 19.500 20.500C18.500 44 11 36 10 23z" fill="#FFB22E"/>
+<path d="M54 23c-10 0-17 6-19.500 20.500C45.500 44 53 36 54 23z" fill="#FF6B8F"/>
+<rect x="19" y="46" width="26" height="5" rx="2.500" fill="#161233"/>
+<path d="M29 51h6v4a3 3 0 0 1-6 0z" fill="#fff"/>
+</svg>
