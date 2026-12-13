@@ -91,9 +91,11 @@
       if (!fresh) snapshot();
       st = next;
       st.pages.push(...added);
-      if (fresh) { st.mode = pendingMode || (added.length > 1 && list.length > 1 ? 'pages' : 'edit'); st.tool = pendingTool || 'select'; shell(); }
+      const signer = fresh && pendingTool === 'sign';
+      if (fresh) { st.mode = pendingMode || (added.length > 1 && list.length > 1 ? 'pages' : 'edit'); st.tool = signer ? 'select' : pendingTool || 'select'; shell(); }
       else { st.dirty = true; }
       render();
+      if (signer) signatureDialog();
     } catch (e) {
       console.error(e);
       O.toast('Impossible d’ouvrir ce fichier sur ce navigateur.');
@@ -569,7 +571,7 @@
     ['hl', 'Surligner', 'Faites glisser sur le passage à surligner.'],
     ['mask', 'Masquer', 'Faites glisser sur la zone à cacher. À l’enregistrement, la page devient une image : le contenu masqué est réellement supprimé.']
   ];
-  let host = null, seq = 0, pendingMode = null, pendingTool = null;
+  let host = null, seq = 0, pendingMode = null, pendingTool = null, defaut = null;
 
   function shell() {
     host.innerHTML = `<div class="pe">
@@ -975,10 +977,13 @@
   ];
   function start(main) {
     host = main;
-    main.innerHTML = `<div class="wrap page-text pe-start"><h1>Modifier et convertir un PDF</h1>
-      <p>Signez, remplissez, corrigez, réorganisez. Tout se passe sur votre appareil : <strong>votre fichier n’est envoyé nulle part</strong>.</p>
-      <div class="pe-drop" tabindex="0" role="button" aria-label="Choisir un PDF ou des images">${O.icon('editeur-pdf')}<b>Déposez un PDF ici</b><span>ou touchez pour choisir un fichier (PDF ou images)</span></div>
-      <div class="tools">${TASKS.map((k, i) => `<button type="button" class="tool" data-task="${i}" style="--c:#4B36E3"><span class="ico">${O.icon(k.ic)}</span><span><b>${k.t}</b><small>${k.d}</small></span></button>`).join('')}</div>
+    // Page dédiée (compresser-pdf, signer-pdf…) : titre, texte et fonction ouverte par défaut viennent de la page.
+    const d = document.body.dataset, tache = d.peMode ? { mode: d.peMode, tool: d.peTool || null } : null;
+    const images = d.peImages === '1', plusieurs = d.peMode === 'pages';
+    main.innerHTML = `<div class="wrap page-text pe-start"><h1>${O.esc(d.peTitre || 'Modifier et convertir un PDF')}</h1>
+      <p>${O.esc(d.peIntro || 'Signez, remplissez, corrigez, réorganisez.')} Tout se passe sur votre appareil : <strong>votre fichier n’est envoyé nulle part</strong>.</p>
+      <div class="pe-drop" tabindex="0" role="button" aria-label="${images ? 'Choisir des images' : 'Choisir un PDF ou des images'}">${O.icon('editeur-pdf')}<b>${images ? 'Déposez vos images ici' : plusieurs ? 'Déposez vos PDF ici' : 'Déposez un PDF ici'}</b><span>ou touchez pour choisir un fichier (PDF ou images)</span></div>
+      ${tache ? '<h2 class="pe-autres">Autres actions sur un PDF</h2>' : ''}<div class="tools">${TASKS.map((k, i) => `<button type="button" class="tool" data-task="${i}" style="--c:#4B36E3"><span class="ico">${O.icon(k.ic)}</span><span><b>${k.t}</b><small>${k.d}</small></span></button>`).join('')}</div>
       <input type="file" id="peOpen" accept="application/pdf,.pdf,image/*" multiple hidden>
       <p class="hint">Les PDF protégés par mot de passe ne sont pas pris en charge. Un nom tapé ou dessiné n’est pas une signature électronique certifiée. Vérifiez toujours le fichier obtenu.</p>
       <p class="hint">Affichage par <a href="${root}vendor/pdfjs/LICENSE">pdf.js</a> (Mozilla, Apache 2.0), écriture par <a href="${root}vendor/pdf-lib/LICENSE.md">pdf-lib</a> (MIT), hébergés par ce site.</p></div>`;
@@ -987,15 +992,16 @@
       if (location.protocol === 'file:') return O.toast('L’éditeur PDF fonctionne une fois le site mis en ligne, ou avec le serveur local.');
       pendingMode = mode || null; pendingTool = tool || null; input.click();
     };
+    defaut = tache;
     input.onchange = () => { const f = [...input.files]; input.value = ''; addFiles(f); };
-    drop.onclick = () => pick();
-    drop.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } };
+    drop.onclick = () => tache ? pick(tache.mode, tache.tool) : pick();
+    drop.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tache ? pick(tache.mode, tache.tool) : pick(); } };
     main.querySelectorAll('[data-task]').forEach(b => b.onclick = () => { const k = TASKS[b.dataset.task]; pick(k.mode, k.tool); });
   }
 
   /* Glisser-déposer des fichiers, et garde-fou avant de quitter. */
   addEventListener('dragover', e => { if (host && [...(e.dataTransfer.types || [])].includes('Files')) e.preventDefault(); });
-  addEventListener('drop', e => { if (!host || !e.dataTransfer.files.length) return; e.preventDefault(); if (!st) pendingMode = pendingTool = null; addFiles(e.dataTransfer.files); });
+  addEventListener('drop', e => { if (!host || !e.dataTransfer.files.length) return; e.preventDefault(); if (!st) { pendingMode = defaut ? defaut.mode : null; pendingTool = defaut ? defaut.tool : null; } addFiles(e.dataTransfer.files); });
   addEventListener('beforeunload', e => { if (st && st.dirty) { e.preventDefault(); e.returnValue = ''; } });
   addEventListener('keydown', e => {
     if (!st || e.target.matches('input, textarea, select, [contenteditable]')) return;

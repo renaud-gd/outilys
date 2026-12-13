@@ -93,9 +93,23 @@ Points utiles :
 - [Cahier de vacances](https://outilys.cloud/cahier-vacances/) : De la 1re à la 6e primaire (CP à CM2, 3H à 8H, cycles 2 à 4) : un cahier différent à chaque numéro, avec corrigé.
 - [Feuille de réponses (QCM)](https://outilys.cloud/feuille-reponses/) : Contrôle, examen, concours, quiz ou code de la route : la grille s’adapte, avec son corrigé.
 
-## Autres pages
+## PDF (traité dans le navigateur, aucun envoi)
 
 - [Éditeur PDF](https://outilys.cloud/editeur-pdf/) : modifier, signer, réorganiser et convertir un PDF dans le navigateur.
+- [Compresser un PDF](https://outilys.cloud/compresser-pdf/) : Réduisez le poids d’un PDF pour l’envoyer par e-mail. Gratuit, sans compte, et le fichier ne quitte pas votre appareil.
+- [Fusionner des PDF](https://outilys.cloud/fusionner-pdf/) : Assemblez plusieurs PDF et images en un seul PDF, dans l’ordre que vous voulez. Gratuit, sans compte, sans envoi en ligne.
+- [Diviser un PDF ou extraire des pages](https://outilys.cloud/diviser-pdf/) : Gardez seulement les pages utiles d’un PDF et enregistrez-les dans un nouveau fichier. Gratuit, sans compte, sans envoi en ligne.
+- [Supprimer des pages d’un PDF](https://outilys.cloud/supprimer-pages-pdf/) : Retirez les pages inutiles d’un PDF en quelques clics. Gratuit, sans compte, et le fichier reste sur votre appareil.
+- [Faire pivoter un PDF](https://outilys.cloud/pivoter-pdf/) : Remettez droites les pages d’un PDF scanné de travers, une par une. Gratuit, sans compte, sans envoi en ligne.
+- [Signer un PDF](https://outilys.cloud/signer-pdf/) : Dessinez ou tapez votre signature et placez-la sur un PDF. Gratuit, sans inscription, et le document ne quitte pas votre appareil.
+- [Remplir un formulaire PDF](https://outilys.cloud/remplir-pdf/) : Écrivez dans un PDF, remplissez un formulaire, cochez des cases, ajoutez la date. Gratuit, sans inscription, sans envoi en ligne.
+- [Modifier le texte d’un PDF](https://outilys.cloud/modifier-texte-pdf/) : Corrigez une ligne, masquez un passage ou ajoutez du texte dans un PDF. Gratuit, sans compte, sans envoi en ligne.
+- [Convertir un PDF en Word](https://outilys.cloud/pdf-en-word/) : Transformez un PDF en document Word modifiable, dans votre navigateur. Gratuit, sans compte, et le fichier reste sur votre appareil.
+- [Convertir un PDF en JPG ou PNG](https://outilys.cloud/pdf-en-jpg/) : Transformez chaque page d’un PDF en image JPG ou PNG. Gratuit, sans compte, et le fichier reste sur votre appareil.
+- [Convertir des images JPG en PDF](https://outilys.cloud/jpg-en-pdf/) : Transformez vos photos JPG ou PNG en un seul PDF, dans l’ordre voulu. Gratuit, sans compte, sans envoi en ligne.
+
+## Autres pages
+
 - [Mon carnet](https://outilys.cloud/carnet/) : identités, clients et contacts réutilisés sur chaque document.
 - [Sources officielles](https://outilys.cloud/sources/) : textes et sites officiels utilisés, pays par pays.
 - [Mentions légales et confidentialité](https://outilys.cloud/mentions-legales/)

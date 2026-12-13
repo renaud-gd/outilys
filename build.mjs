@@ -5,6 +5,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import crypto from 'node:crypto';
 import { AIDE, FAQ_COMMUNE } from './build-aide.mjs';
+import { PDF_TACHES } from './build-pdf.mjs';
 
 const ROOT = path.dirname(new URL(import.meta.url).pathname);
 const SITE = 'https://outilys.cloud';
@@ -25,7 +26,7 @@ const liste = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' ou 
 /* Protection du navigateur : seul le site lui-même peut fournir scripts, styles, images et polices. */
 const CSP = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'; manifest-src 'self'";
 
-function html({ dir, title, desc, page, id, content = '', aide = '', ld = [], abs = false, noindex = false }) {
+function html({ dir, title, desc, page, id, content = '', aide = '', ld = [], abs = false, noindex = false, attrs = {} }) {
   const root = abs ? '/' : dir ? '../' : '';
   const canonical = SITE + '/' + (dir ? dir + '/' : '');
   const out = `<!doctype html>
@@ -59,7 +60,7 @@ ${noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" hr
 <link rel="stylesheet" href="${root}assets/css/app.css?v=${VERSION}">
 ${ld.map(x => `<script type="application/ld+json">${JSON.stringify(Object.assign({ '@context': 'https://schema.org' }, x)).replace(/</g, '\\u003c')}</script>`).join('\n')}
 </head>
-<body data-page="${page}" data-root="${root}"${id ? ` data-id="${id}"` : ''}>
+<body data-page="${page}" data-root="${root}"${id ? ` data-id="${id}"` : ''}${Object.entries(attrs).map(([k, v]) => ` data-${k}="${esc(v)}"`).join('')}>
 <main>${content}<noscript><div class="wrap page-text"><h1>${esc(title.split(' — ')[0].split(' : ')[0])}</h1><p>${esc(desc)}</p><p>Activez JavaScript pour utiliser cet outil.</p></div></noscript></main>
 ${aide}
 ${scripts.concat(page === 'pdf' ? ['pdfedit', 'site'] : ['site']).map(s => `<script src="${root}assets/js/${s}.js?v=${VERSION}"></script>`).join('\n')}
@@ -77,7 +78,7 @@ const faqLd = faq => ({ '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '
 html({ dir: '', page: 'home', title: 'Outilys — devis, factures, contrats et outils gratuits en ligne', desc: 'Créez gratuitement devis, factures, contrats, quittances, CV et cartes de visite en PDF. Sans compte, adapté à la France, la Belgique, la Suisse, le Luxembourg et le Québec.',
   ld: [{ '@type': 'WebSite', name: 'Outilys', alternateName: 'outilys.cloud', url: SITE + '/', inLanguage: 'fr', description: 'Devis, factures, contrats, cartes, courriers et calculs du quotidien : 57 outils gratuits, sans compte, pour la France, la Belgique, la Suisse, le Luxembourg et le Québec. Les données restent sur l’appareil.', publisher: { '@type': 'Person', name: 'Renaud Godefroid' } },
     { '@type': 'SoftwareSourceCode', name: 'Outilys', codeRepository: 'https://github.com/renaudgo04/outilys', license: 'https://www.gnu.org/licenses/agpl-3.0.html', programmingLanguage: 'JavaScript', url: SITE + '/' }],
-  aide: `<section class="aide wrap" aria-labelledby="aide-h"><h2 id="aide-h">Tous les outils</h2>${O.CATS.map(c => `<h3>${esc(c.name)}</h3><ul class="aide-liens">${O.tools.filter(t => t.cat === c.id).map(t => `<li><a href="${t.id}/">${esc(t.title)}</a></li>`).join('')}</ul>`).join('')}</section>` });
+  aide: `<section class="aide wrap" aria-labelledby="aide-h"><h2 id="aide-h">Tous les outils</h2><h3>PDF</h3><ul class="aide-liens"><li><a href="editeur-pdf/">Éditeur PDF</a></li>${PDF_TACHES.map(p => `<li><a href="${p.id}/">${esc(p.h1)}</a></li>`).join('')}</ul>${O.CATS.map(c => `<h3>${esc(c.name)}</h3><ul class="aide-liens">${O.tools.filter(t => t.cat === c.id).map(t => `<li><a href="${t.id}/">${esc(t.title)}</a></li>`).join('')}</ul>`).join('')}</section>` });
 
 for (const t of O.tools) {
   const c = O.CATS.find(x => x.id === t.cat);
@@ -105,8 +106,25 @@ ${voisins.length ? `<h2>Dans la même rubrique : ${esc(c.name)}</h2><ul class="a
 }
 html({ dir: 'carnet', page: 'carnet', title: 'Mon carnet — Outilys', desc: 'Vos identités, vos clients et vos contacts, saisis une fois et repris sur tous vos documents.' });
 html({ dir: 'mes-documents', page: 'documents', title: 'Mes documents — Outilys', desc: 'Retrouvez, sauvegardez et effacez vos documents enregistrés dans ce navigateur.' });
+const pdfLd = (nom, desc, dir) => ({ '@type': 'WebApplication', name: nom, description: desc, url: `${SITE}/${dir}/`, inLanguage: 'fr', applicationCategory: 'UtilitiesApplication', operatingSystem: 'Web', isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' } });
+const pdfLiens = sauf => `<h2>Autres outils PDF</h2><ul class="aide-liens">${sauf !== 'editeur-pdf' ? '<li><a href="../editeur-pdf/">Éditeur PDF complet</a></li>' : ''}${PDF_TACHES.filter(p => p.id !== sauf).map(p => `<li><a href="../${p.id}/">${esc(p.h1)}</a></li>`).join('')}</ul>`;
 html({ dir: 'editeur-pdf', page: 'pdf', title: 'Modifier et convertir un PDF gratuitement — Outilys', desc: 'Modifiez, signez, réorganisez et convertissez un PDF dans votre navigateur. Gratuit, sans compte, et le fichier reste sur votre appareil.',
-  ld: [{ '@type': 'WebApplication', name: 'Éditeur PDF', url: SITE + '/editeur-pdf/', inLanguage: 'fr', applicationCategory: 'UtilitiesApplication', operatingSystem: 'Web', isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' } }] });
+  aide: `<section class="aide wrap" aria-labelledby="aide-h"><h2 id="aide-h">Un éditeur PDF complet, sur votre appareil</h2><p>Signer, remplir, corriger, surligner, masquer ; fusionner, extraire, supprimer ou pivoter des pages ; convertir en Word, Markdown, images ou texte ; réduire le poids. Le fichier est traité par votre navigateur et n’est envoyé nulle part.</p>${pdfLiens('editeur-pdf')}</section>`,
+  ld: [pdfLd('Éditeur PDF', 'Modifier, signer, réorganiser et convertir un PDF dans le navigateur.', 'editeur-pdf'), fil([['Accueil', ''], ['Éditeur PDF', 'editeur-pdf/']])] });
+for (const p of PDF_TACHES) {
+  const aide = `<section class="aide wrap" aria-labelledby="aide-h">
+<h2 id="aide-h">${esc(p.h1)} : comment ça marche</h2>
+<p>${esc(p.texte)}</p>
+<h2>Comment faire</h2><ol>${p.etapes.map(e => `<li>${esc(e)}</li>`).join('')}</ol>
+<h2>Questions fréquentes</h2>
+${p.faq.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('\n')}
+${p.voir ? `<p>Voir aussi : <a href="../${p.voir}/">${esc(O.map[p.voir].title)}</a>.</p>` : ''}
+${pdfLiens(p.id)}
+</section>`;
+  html({ dir: p.id, page: 'pdf', title: p.title, desc: p.desc, aide,
+    attrs: { 'pe-mode': p.mode, ...(p.tool ? { 'pe-tool': p.tool } : {}), 'pe-titre': p.h1, 'pe-intro': p.intro, ...(p.id === 'jpg-en-pdf' ? { 'pe-images': '1' } : {}) },
+    ld: [pdfLd(p.h1, p.desc, p.id), fil([['Accueil', ''], ['Éditeur PDF', 'editeur-pdf/'], [p.h1, p.id + '/']]), faqLd(p.faq)] });
+}
 html({ dir: 'sources', page: 'sources', title: 'Sources et mises à jour — Outilys', desc: 'Les sources officielles utilisées par Outilys, pays par pays, avec leur date de vérification.' });
 html({ dir: '', page: '404', abs: true, noindex: true, title: 'Page introuvable — Outilys', desc: 'Cette page n’existe pas ou a été déplacée.',
   content: `<div class="wrap page-text"><h1>Page introuvable</h1><p>Cette adresse ne correspond à aucune page d’Outilys. Elle a peut-être changé.</p><p><a class="btn primary" href="/">Voir tous les outils</a></p></div>` });
@@ -122,7 +140,7 @@ html({
 <h2>Polices et crédits</h2><p>Polices libres (licences SIL OFL ou Apache 2.0) : Merriweather, Open Sans, Roboto, Lora, Great Vibes, Dancing Script, Quicksand, Comfortaa, Righteous, Playball, Lobster, Poiret One, Patrick Hand, Limelight, Pirata One. Logo, illustrations et textes : Outilys.</p></div>`
 });
 
-const urls = ['', ...O.tools.map(t => t.id + '/'), 'editeur-pdf/', 'mes-documents/', 'carnet/', 'sources/', 'mentions-legales/'];
+const urls = ['', ...O.tools.map(t => t.id + '/'), 'editeur-pdf/', ...PDF_TACHES.map(p => p.id + '/'), 'mes-documents/', 'carnet/', 'sources/', 'mentions-legales/'];
 // Date de dernière modification : ne change que si le contenu de la page change (sinon Google ignore les dates).
 const DATES_F = path.join(ROOT, 'dates-pages.json');
 const anciennes = fs.existsSync(DATES_F) ? JSON.parse(fs.readFileSync(DATES_F, 'utf8')) : {};
@@ -167,9 +185,13 @@ Points utiles :
 
 ${O.CATS.map(c => `## ${c.name}\n\n${O.tools.filter(t => t.cat === c.id).map(t => `- [${t.title}](${SITE}/${t.id}/) : ${t.desc}`).join('\n')}`).join('\n\n')}
 
-## Autres pages
+## PDF (traité dans le navigateur, aucun envoi)
 
 - [Éditeur PDF](${SITE}/editeur-pdf/) : modifier, signer, réorganiser et convertir un PDF dans le navigateur.
+${PDF_TACHES.map(p => `- [${p.h1}](${SITE}/${p.id}/) : ${p.desc}`).join('\n')}
+
+## Autres pages
+
 - [Mon carnet](${SITE}/carnet/) : identités, clients et contacts réutilisés sur chaque document.
 - [Sources officielles](${SITE}/sources/) : textes et sites officiels utilisés, pays par pays.
 - [Mentions légales et confidentialité](${SITE}/mentions-legales/)

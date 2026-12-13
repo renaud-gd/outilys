@@ -150,7 +150,7 @@
     main.innerHTML = `
     <section class="hero"><div class="wrap hero-in">
       <div>
-        <p class="kicker">Gratuit · Sans compte · Rien ne quitte votre appareil</p>
+        <p class="kicker">Gratuit · Sans compte · Aucun traceur · Code ouvert</p>
         <h1>Vos papiers,<br><em>prêts en deux minutes.</em></h1>
         <p class="lead">Devis, factures, contrats, quittances, cartes de visite… ${O.tools.length} outils clairs, adaptés à la France, à la Belgique, à la Suisse, au Luxembourg et au Québec.</p>
         <div class="search"><input id="q" type="search" placeholder="Que voulez-vous faire ? (facture, bail, calendrier…)" autocomplete="off" aria-label="Rechercher un outil"><kbd>/</kbd></div>
@@ -166,12 +166,16 @@
       ${favs().length ? `<section class="cat recents"><h2>Mes favoris</h2><div class="tools">${favs().map(id => O.map[id]).filter(Boolean).map(card).join('')}</div></section>` : ''}
       <a class="offic" href="${url('carnet')}">${O.icon('_user')}<span><b>Mon carnet</b><small>Vos identités, vos clients et vos contacts : saisis une fois, repris sur chaque document.</small></span></a>
       <a class="offic" href="${url('editeur-pdf')}">${O.icon('editeur-pdf')}<span><b>Modifier ou convertir un PDF</b><small>Corriger un texte, signer, réorganiser les pages, passer en Word ou en Markdown : le fichier reste sur votre appareil.</small></span></a>
+      <ul class="aide-liens pdf-rapides" aria-label="Outils PDF">${[['compresser-pdf', 'Compresser'], ['fusionner-pdf', 'Fusionner'], ['diviser-pdf', 'Extraire des pages'], ['signer-pdf', 'Signer'], ['remplir-pdf', 'Remplir'], ['pdf-en-word', 'PDF en Word'], ['jpg-en-pdf', 'JPG en PDF'], ['pdf-en-jpg', 'PDF en JPG']].map(([id, n]) => `<li><a href="${url(id)}">${n}</a></li>`).join('')}</ul>
       ${recents.length ? `<section class="cat recents"><h2>Repris récemment</h2><div class="tools">${recents.map(card).join('')}</div></section>` : ''}
       <nav class="chips" aria-label="Catégories">${O.CATS.map(c => `<a href="#${c.id}" style="--c:${c.color}">${c.name}</a>`).join('')}</nav>
       ${O.CATS.map(c => `<section class="cat" id="${c.id}" style="--c:${c.color}"><h2>${c.name}</h2><p>${c.lead}</p><div class="tools">${O.tools.filter(t => t.cat === c.id).map(card).join('')}</div></section>`).join('')}
       <p id="none" class="none" hidden>Aucun outil ne correspond. Essayez un autre mot.</p>
       <section class="why">
-        <div><h3>Tout reste chez vous</h3><p>Votre entreprise, vos clients et vos brouillons sont enregistrés dans votre navigateur. Aucun compte, aucun serveur, aucun cookie publicitaire.</p></div>
+        <div><h3>Tout reste chez vous</h3><p>Votre entreprise, vos clients et vos brouillons sont enregistrés dans votre navigateur. Aucun compte, aucun serveur.</p></div>
+        <div><h3>Aucun traceur</h3><p>Pas de mesure d’audience, pas de publicité, pas de cookie : c’est pour ça qu’aucune bannière ne vous demande votre accord.</p></div>
+        <div><h3>Code ouvert et vérifiable</h3><p>Le code d’Outilys est public : chacun peut vérifier qu’aucune donnée ne sort de votre appareil. <a href="https://github.com/renaudgo04/outilys" rel="noopener">Voir sur GitHub</a></p></div>
+        <div><h3>Marche hors ligne</h3><p>Installez Outilys comme une application : vos outils restent disponibles même sans connexion.</p></div>
         <div><h3>Saisi une fois</h3><p>Vos coordonnées, vos clients et vos articles se réutilisent d’un document à l’autre. Un devis devient une facture en un clic.</p></div>
         <div><h3>Adapté à votre pays</h3><p>Taux, mentions, préavis et formulations changent avec le pays choisi, avec les sources et leur date.</p></div>
         <div><h3>De vrais PDF</h3><p>Un bouton, un fichier net au texte sélectionnable. Impression et export Word là où c’est utile.</p></div>
@@ -190,7 +194,7 @@
         cards.sort((a, b) => (rang(a) ?? 999) - (rang(b) ?? 999)).forEach(a => a.parentNode.appendChild(a));
         sec.hidden = !n; total += n;
       });
-      main.querySelectorAll('.recents,.offic').forEach(r => r.hidden = !!ids);
+      main.querySelectorAll('.recents,.offic,.pdf-rapides').forEach(r => r.hidden = !!ids);
       main.querySelector('#none').hidden = total > 0;
     };
     q.onkeydown = e => { if (e.key === 'Enter') { const r = O.chercher(q.value); if (r && r.length) location.href = url(r[0].id); } };

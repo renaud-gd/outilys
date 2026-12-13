@@ -70,6 +70,7 @@ dialog.pal::backdrop{background:rgba(15,12,36,.45);backdrop-filter:blur(3px)}
 .offic .ic{width:30px;height:30px;color:var(--iris)}
 .offic span{display:grid}
 .offic small{color:var(--mute)}
+.pdf-rapides{margin:10px 0 0}.pdf-rapides a:hover{border-color:var(--iris)}
 a.docrow.off{text-decoration:none;color:var(--ink)}
 a.docrow.off:hover{border-color:var(--iris)}
 .docrow .chip{flex:none;min-width:84px;text-align:center;font-size:12px;font-weight:700;padding:4px 10px;border-radius:99px;background:var(--soft);color:var(--iris)}
