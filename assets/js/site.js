@@ -18,7 +18,7 @@
   function header() {
     const h = document.createElement('header');
     h.className = 'top';
-    h.innerHTML = `${logo()}<nav><a href="${url('')}#outils">Outils</a><a href="${url('editeur-pdf')}">PDF</a><a href="${url('mes-documents')}">Mes documents</a><a href="${url('carnet')}">Mon carnet</a><a href="${url('sauvegarde')}">Sauvegarde</a><a href="${url('sources')}">Sources</a></nav>
+    h.innerHTML = `${logo()}<nav><a href="${url('')}#outils">Outils</a><a href="${url('editeur-pdf')}">PDF</a><a href="${url('mes-documents')}">Mes documents</a><a href="${url('carnet')}">Mon carnet</a><a href="${url('catalogue')}">Mon catalogue</a><a href="${url('sauvegarde')}">Sauvegarde</a><a href="${url('sources')}">Sources</a></nav>
       <div class="topright"><button class="btn sm findbtn" id="findBtn" type="button" aria-label="Rechercher un outil">${O.icon('_find')}<span>Rechercher</span></button><button class="btn sm primary" id="installBtn" type="button" hidden>Installer</button><label class="sr" for="paysTop">Votre pays</label><select id="paysTop">${O.TOUS.map(c => `<option value="${c}"${c === O.country() ? ' selected' : ''}>${O.PAYS[c].nom}</option>`).join('')}</select>
       <button class="icon" id="themeBtn" type="button" aria-label="Changer de thème" title="Thème clair ou sombre">${O.icon('_theme')}</button></div>`;
     body.prepend(h);
@@ -165,6 +165,7 @@
     <div class="wrap" id="outils">
       ${favs().length ? `<section class="cat recents"><h2>Mes favoris</h2><div class="tools">${favs().map(id => O.map[id]).filter(Boolean).map(card).join('')}</div></section>` : ''}
       <a class="offic" href="${url('carnet')}">${O.icon('_user')}<span><b>Mon carnet</b><small>Vos identités, vos clients et vos contacts : saisis une fois, repris sur chaque document.</small></span></a>
+      <a class="offic" href="${url('catalogue')}">${O.icon('_tag')}<span><b>Mon catalogue</b><small>Vos prestations et articles avec leurs prix : choisis en un clic sur vos devis et factures.</small></span></a>
       <a class="offic" href="${url('editeur-pdf')}">${O.icon('editeur-pdf')}<span><b>Modifier ou convertir un PDF</b><small>Corriger un texte, signer, réorganiser les pages, passer en Word ou en Markdown : le fichier reste sur votre appareil.</small></span></a>
       <ul class="aide-liens pdf-rapides" aria-label="Outils PDF">${[['compresser-pdf', 'Compresser'], ['fusionner-pdf', 'Fusionner'], ['diviser-pdf', 'Extraire des pages'], ['signer-pdf', 'Signer'], ['remplir-pdf', 'Remplir'], ['pdf-en-word', 'PDF en Word'], ['jpg-en-pdf', 'JPG en PDF'], ['pdf-en-jpg', 'PDF en JPG']].map(([id, n]) => `<li><a href="${url(id)}">${n}</a></li>`).join('')}</ul>
       ${recents.length ? `<section class="cat recents"><h2>Repris récemment</h2><div class="tools">${recents.map(card).join('')}</div></section>` : ''}
@@ -232,7 +233,7 @@
   const ID = /^[\w-]{1,40}$/, DATE = /^\d{4}-\d{2}-\d{2}/;
   const txt = (x, n) => typeof x === 'string' ? x.slice(0, n || 2000) : typeof x === 'number' ? String(x) : '';
   const fiche = e => {
-    const c = O.copy(e), out = { uid: ID.test(c.uid) ? c.uid : Date.now().toString(36) + Math.random().toString(36).slice(2, 7), type: c.type === 'pro' ? 'pro' : 'part' };
+    const c = O.copy(e), out = { uid: typeof c.uid === 'string' && ID.test(c.uid) ? c.uid : Date.now().toString(36) + Math.random().toString(36).slice(2, 7), type: c.type === 'pro' ? 'pro' : 'part' };
     ['civ', 'nom', 'contact', 'fonction', 'naiss', 'lieu', 'adr', 'cpville', 'pays', 'tel', 'email', 'piece', 'forme', 'id', 'tva', 'iban', 'bic', 'web', 'rdv', 'info', 'notes', 'cat'].forEach(k => { if (c[k] != null && c[k] !== '') out[k] = txt(c[k]); });
     if (out.civ && !['Madame', 'Monsieur'].includes(out.civ)) delete out.civ;
     if (c.moi) out.moi = true;
@@ -242,7 +243,7 @@
   };
   const verifier = data => {
     const d = O.copy(data), out = {};
-    if (Array.isArray(d.docs)) out.docs = d.docs.map(O.copy).filter(x => ID.test(x.id) && O.map[x.tool] && x.values && typeof x.values === 'object').slice(0, 1500).map(x => {
+    if (Array.isArray(d.docs)) out.docs = d.docs.map(O.copy).filter(x => typeof x.id === 'string' && ID.test(x.id) && O.map[x.tool] && x.values && typeof x.values === 'object').slice(0, 1500).map(x => {
       const y = { id: x.id, tool: x.tool, title: txt(x.title, 300) || O.map[x.tool].title, date: DATE.test(x.date) ? txt(x.date, 40) : new Date().toISOString(), values: Object.assign(O.clean(O.map[x.tool], x.values), { _id: x.id }) };
       if (typeof x.total === 'string') y.total = txt(x.total, 60);
       if (isFinite(x.amount) && x.amount !== null) y.amount = +x.amount;
@@ -258,7 +259,7 @@
       const p = {}; Object.entries(O.copy(d.profil)).forEach(([k, x]) => { if (/^(me|moi)_[a-z]+$/.test(k)) p[k] = /logo$/.test(k) ? O.safeImg(x) : txt(x); });
       out.profil = p;
     }
-    if (Array.isArray(d.articles)) out.articles = d.articles.map(O.copy).map(a => ({ desc: txt(a.desc, 500), unite: txt(a.unite, 30), pu: txt(a.pu, 30), tva: txt(a.tva, 10) })).filter(a => a.desc);
+    if (Array.isArray(d.articles)) out.articles = d.articles.map(O.copy).map(O.catalogue.propre).filter(Boolean).slice(0, 5000);
     if (d.style && typeof d.style === 'object') { const s = {}; if (O.STYLES.some(x => x[0] === d.style.tpl)) s.tpl = d.style.tpl; const a = O.safeColor(d.style.acc); if (a) s.acc = a; out.style = s; }
     if (O.PAYS[d.pays]) out.pays = d.pays;
     if (['auto', 'a4', 'letter'].includes(d.papier)) out.papier = d.papier;
@@ -286,12 +287,13 @@
     const j = JSON.parse(txt);
     if (j.app !== 'outilys' || !j.data) throw 0;
     const data = verifier(j.data), n = (data.docs || []).length, c = (data.carnet || []).length;
-    const quoi = [n ? `${n} document${n > 1 ? 's' : ''}` : '', c ? `${c} fiche${c > 1 ? 's' : ''} du carnet` : ''].filter(Boolean).join(', ') || 'réglages seulement';
+    const quoi = [n ? `${n} document${n > 1 ? 's' : ''}` : '', c ? `${c} fiche${c > 1 ? 's' : ''} du carnet` : '', (data.articles || []).length ? `${data.articles.length} élément${data.articles.length > 1 ? 's' : ''} du catalogue` : ''].filter(Boolean).join(', ') || 'réglages seulement';
     if (!confirm(`Restaurer cette sauvegarde (${quoi}) ?\n\nElle s’ajoute à ce qui est déjà ici : un document ou une fiche présents des deux côtés sont remplacés par la version de la sauvegarde.`)) return;
     /* Fusion : rien de ce qui a été créé depuis la sauvegarde n'est perdu. */
     if (data.docs) { const ids = new Set(data.docs.map(d => d.id)); data.docs = data.docs.concat(O.history().filter(d => !ids.has(d.id))).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 1500); }
     if (data.carnet) { const ids = new Set(data.carnet.map(e => e.uid)), moi = new Set(data.carnet.filter(e => e.moi).map(e => e.type)); data.carnet = data.carnet.concat(O.carnet.all().filter(e => !ids.has(e.uid) && !(e.moi && moi.has(e.type)))); }
     if (data.profil) data.profil = Object.assign(S.get('profil', {}), data.profil);
+    if (data.articles) data.articles = O.catalogue.fusion(data.articles);
     let ok = true;
     Object.entries(data).forEach(([k, v]) => { ok = S.set(k, v) && ok; });
     done && done(); O.toast(ok ? 'Sauvegarde restaurée.' : 'Restauration incomplète : le stockage du navigateur est plein.');
@@ -419,7 +421,7 @@
           <select id="tri" aria-label="Trier">${[['recent', 'Les plus récents'], ['ancien', 'Les plus anciens'], ['nom', 'Par nom']].concat(docs.some(d => d.amount) ? [['montant', 'Par montant']] : []).map(([k, l]) => `<option value="${k}"${k === tri ? ' selected' : ''}>${l}</option>`).join('')}</select></div>` : ''}
         <div class="doc-barre" id="dbarre"></div>
         <div id="dlist" class="doc-list"></div>
-        ${articles.length ? `<details class="doc-plus"><summary>Mes articles et prestations (${articles.length})</summary><div class="doclist">${articles.map((a, i) => `<div class="docrow"><span class="ico">${O.icon('_tag')}</span><div><b>${E(a.desc)}</b><small>${E(a.pu)} HT${a.unite ? ' / ' + E(a.unite) : ''}</small></div><button class="del" data-rma="${i}" aria-label="Supprimer">×</button></div>`).join('')}</div></details>` : ''}
+        ${articles.length ? `<p class="doc-sauve">${O.icon('_tag')} ${articles.length} prestation${articles.length > 1 ? 's' : ''} ou article${articles.length > 1 ? 's' : ''} dans <a href="${url('catalogue')}">Mon catalogue</a>.</p>` : ''}
         <p class="doc-sauve${!sauve && docs.length ? ' alerte' : ''}">${sauve ? 'Dernière sauvegarde le ' + O.date(sauve) + '.' : docs.length ? 'Aucune sauvegarde faite : si le navigateur est vidé, ces documents seront perdus.' : ''} <a href="${url('sauvegarde')}">Sauvegarder ou restaurer mes données</a></p>
         <p>Vos coordonnées et vos contacts sont dans <a href="${url('carnet')}">Mon carnet</a>.</p></div>`;
       drawList();
@@ -506,7 +508,6 @@
       else if (ds.kpi) { etat = etat === ds.kpi ? '' : ds.kpi; fam = genre = ''; draw(); }
       else if (ds.fam !== undefined) { fam = ds.fam; genre = etat = ''; draw(); }
       else if (ds.genre !== undefined) { genre = ds.genre; draw(); }
-      else if (ds.rma) { const l = S.get('articles', []); l.splice(+ds.rma, 1); S.set('articles', l); draw(); }
     });
     main.addEventListener('change', e => {
       const el = e.target;
@@ -534,7 +535,7 @@
         <div class="sv-etat${alerte ? ' alerte' : ''}"><p><b>Dans ce navigateur :</b> ${n(docs.length, 'document', 'documents')} · ${n(contacts, 'contact', 'contacts')} · ${n(profils, 'profil', 'profils')}</p>
           <p>${sauve ? `Dernière sauvegarde le ${O.date(sauve)}${jours > 30 ? ` : il y a ${jours} jours, pensez à en refaire une.` : '.'}` : 'Aucune sauvegarde faite pour l’instant.'}</p></div>
         <section class="sv-bloc"><h2>Tout sauvegarder</h2>
-          <p>Un seul fichier avec tout : documents, profils, carnet, articles et réglages. Gardez-le en lieu sûr (clé USB, disque, cloud).</p>
+          <p>Un seul fichier avec tout : documents, profils, carnet, catalogue et réglages. Gardez-le en lieu sûr (clé USB, disque, cloud).</p>
           <p class="actions"><button type="button" class="btn primary" id="svTout">Télécharger ma sauvegarde complète</button></p></section>
         <section class="sv-bloc"><h2>Tout restaurer</h2>
           <p>Choisissez un fichier de sauvegarde Outilys, complète ou du carnet seul. Rien n’est effacé : son contenu s’ajoute à ce qui est déjà ici.</p>
@@ -610,6 +611,7 @@
   else if (page === 'sauvegarde') sauvegardePage(main);
   else if (page === 'pdf') O.pdfEditor(main);
   else if (page === 'carnet') O.carnet.page(main);
+  else if (page === 'catalogue') O.catalogue.page(main);
   footer();
   if (location.hash && page === 'home') { const el = document.getElementById(location.hash.slice(1)); el && el.scrollIntoView(); }
 })(window);

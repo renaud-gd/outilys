@@ -1,6 +1,6 @@
 # Outilys
 
-> Outilys (https://outilys.cloud) propose 58 outils gratuits pour créer des documents et faire des calculs du quotidien : devis, factures, contrats, quittances de loyer, CV, cartes de visite, courriers, étiquettes, calendriers. Adapté à : France, Belgique, Suisse, Luxembourg et Québec. Sans compte et sans inscription : tout se fait dans le navigateur, et les données restent sur l’appareil de l’utilisateur. Export PDF (et Word pour les documents), impression, fonctionnement hors ligne. Logiciel libre (AGPL-3.0).
+> Outilys (https://outilys.cloud) propose 59 outils gratuits pour créer des documents et faire des calculs du quotidien : devis, factures, contrats, quittances de loyer, CV, cartes de visite, courriers, étiquettes, calendriers. Adapté à : France, Belgique, Suisse, Luxembourg et Québec. Sans compte et sans inscription : tout se fait dans le navigateur, et les données restent sur l’appareil de l’utilisateur. Export PDF (et Word pour les documents), impression, fonctionnement hors ligne. Logiciel libre (AGPL-3.0).
 
 Points utiles :
 
@@ -25,6 +25,7 @@ Points utiles :
 - [Cartes de rendez-vous](https://outilys.cloud/carte-rendez-vous/) : Coiffure, soins, cabinet : lignes à remplir au stylo, ou rendez-vous déjà inscrit.
 - [Cartes d’adresses à remettre](https://outilys.cloud/cartes-adresses/) : Les coordonnées d’un spécialiste, d’un artisan ou d’un partenaire, à donner à un patient ou un client.
 - [Petites cartes libres](https://outilys.cloud/cartes-a-completer/) : Paiement, petit mot, liste à apporter ou carte blanche : écrivez ce que vous voulez, complétez le reste à la main.
+- [Générateur de QR code](https://outilys.cloud/qr-code/) : Lien, Wi-Fi, contact, e-mail, SMS, appel, WhatsApp, virement, lieu ou événement : un QR code vérifié, à télécharger en PNG, SVG ou PDF.
 
 ## Travail
 

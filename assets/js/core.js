@@ -100,6 +100,7 @@
   F.seg = (k, l, o, x) => Object.assign({ k, l, t: 'seg', o }, x || {});
   F.gal = (k, l, o, x) => Object.assign({ k, l, t: 'gal', o }, x || {});
   F.list = (k, l, cols, x) => Object.assign({ k, l, t: 'list', cols }, x || {});
+  const NOTES = [];
   F.note = (html, x) => Object.assign({ t: 'note', html }, x || {});
   /* Lignes mises en forme une à une : police, taille, gras, italique, couleur, alignement, icône. */
   F.lines = (k, l, x) => Object.assign({ k, l, t: 'lines' }, x || {});
@@ -268,7 +269,12 @@
 
   function fieldHTML(f, v, path) {
     if (f.if && !f.if(v)) return '';
-    if (f.t === 'note') return `<p class="hint full">${typeof f.html === 'function' ? f.html(v) : f.html}</p>`;
+    if (f.t === 'note') {
+      if (typeof f.html !== 'function') return `<p class="hint full">${f.html}</p>`;
+      /* Une note calculée (ex. contenu du QR code) se met à jour à chaque saisie. */
+      if (NOTES.length > 300) NOTES.length = 0;
+      return `<p class="hint full" data-vnote="${NOTES.push(f.html) - 1}">${f.html(v)}</p>`;
+    }
     const val = v[f.k], id = 'f_' + (path || '') + f.k;
     const lab = `<label for="${id}">${esc(typeof f.l === 'function' ? f.l(v) : f.l)}</label>`;
     const hint = f.h ? `<small>${esc(f.h)}</small>` : '';
@@ -426,13 +432,23 @@
       const ok = [.96, .93, .9, .87, .84, .81].some(k => paginate(holder, r, p, cls, styled && style, k) < n);
       if (!ok) fill();
     }
+    /* Volet détachable (QR-facture suisse, 105 mm) : au bas de la dernière page s'il y a la place, sinon sur une page à lui. */
+    if (r.volet) {
+      let pg = holder.lastElementChild;
+      const box = pg.getBoundingClientRect(), mm = p.h / (box.height || 1), body = pg.querySelector('.body') || pg;
+      const bas = Math.max(0, ...[...body.children].map(e => (e.getBoundingClientRect().bottom - box.top) * mm));
+      if (bas > p.h - 105 - (r.foot ? 12 : 4)) pg = newPage(holder, p, cls);
+      const v = document.createElement('div'); v.className = 'volet'; v.innerHTML = r.volet;
+      v.style.cssText = `position:absolute;left:${(p.w - 210) / 2}mm;bottom:0;width:210mm;height:105mm`;
+      pg.appendChild(v);
+    }
     n = holder.children.length;
     /* Calque de la première page (repères de pliage…), placé en coordonnées de la feuille, hors du texte. */
     if (r.calque && holder.firstElementChild) { const c = document.createElement('div'); c.className = 'calque'; c.innerHTML = r.calque; holder.firstElementChild.appendChild(c); }
     [...holder.children].forEach((pg, i) => {
       if (!r.foot && n < 2) return;
       const f = document.createElement('div'); f.className = 'foot' + (r.foot ? '' : ' seul');
-      f.style.left = f.style.right = p.m + 'mm'; f.style.bottom = (r.foot ? p.m - 4 : 6) + 'mm';
+      f.style.left = f.style.right = p.m + 'mm'; f.style.bottom = (pg.querySelector(':scope>.volet') ? 108 : r.foot ? p.m - 4 : 6) + 'mm';
       f.innerHTML = (r.foot ? `<div>${r.foot}</div>` : '') + (n > 1 ? `<div class="pn">Page ${i + 1} / ${n}</div>` : '');
       pg.appendChild(f);
     });
@@ -604,7 +620,7 @@
     });
     const table = (cls, width) => { const t = document.createElement('table'); t.className = cls; t.setAttribute('width', width || '100%'); return t; };
     tmp.querySelectorAll('.foot .pn, svg, .qcm-pn').forEach(e => e.remove());
-    tmp.querySelectorAll('.calque').forEach(e => e.remove());
+    tmp.querySelectorAll('.calque, .volet').forEach(e => e.remove());
     /* Lettre : expéditeur et destinataire deviennent un tableau, que Word place comme sur la feuille. */
     tmp.querySelectorAll('.lt-tete,.lt-libre').forEach(box => {
       const exp = box.querySelector('.lt-exp'), dst = box.querySelector('.lt-dst,.lt-dst-libre');
@@ -931,7 +947,7 @@
     function changed(redrawForm) {
       if (redrawForm) drawForm();
       clearTimeout(timer);
-      timer = setTimeout(() => { persist(); draw(); }, 180);
+      timer = setTimeout(() => { persist(); draw(); document.querySelectorAll('[data-vnote]').forEach(e => { const f = NOTES[e.dataset.vnote]; if (f) try { e.innerHTML = f(v); } catch (x) { } }); }, 180);
     }
 
     function target(el) {

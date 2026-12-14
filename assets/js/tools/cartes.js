@@ -126,24 +126,49 @@
     }).join('')}</div>`;
   }
 
-  /* Ce que contient le QR code : la fiche contact est déduite des lignes de la carte. */
-  function contenuQR(v) {
-    if (v.qrtype === 'wifi') return wifi(v.lignes);
-    if (v.qrtype === 'paiement') return v.pays === 'ch' || v.pays === 'qc' ? '' : epc(v.lignes);
-    if (v.qrtype !== 'fiche') return String(v.qrtxt || '').trim();
-    const L = lignesDe(v.lignes);
-    if (!L.length) return '';
-    const card = ['BEGIN:VCARD', 'VERSION:3.0', 'FN:' + L[0].t];
-    const adr = [];
-    L.slice(1).forEach(l => {
+  /* Ce que contient le QR code, ce qui manque, et s'il restera lisible une fois imprimé. */
+  const vc = t => String(t).replace(/\\/g, '\\\\').replace(/([,;])/g, '\\$1').replace(/\n/g, '\\n');
+  function qrInfo(v) {
+    const L = lignesDe(v.lignes), out = { data: '', contenu: [], erreurs: [] };
+    if (v.qrtype === 'wifi') return wifi(v);
+    if (v.qrtype === 'paiement') return epc(v);
+    if (v.qrtype === 'lien' || v.qrtype === 'texte') {
+      let t = String(v.qrtxt || '').trim();
+      if (v.qrtype === 'lien' && t && !/^[a-z][a-z0-9+.-]*:/i.test(t)) t = 'https://' + t;
+      if (!t) out.erreurs.push(v.qrtype === 'lien' ? 'l’adresse du lien' : 'le texte');
+      out.data = t; out.contenu.push([v.qrtype === 'lien' ? 'Lien' : 'Texte', t]);
+      return out;
+    }
+    /* Fiche contact (vCard), tirée des lignes du recto ; chaque sorte d'information peut être retirée. */
+    if (!L.length) { out.erreurs.push('au moins une ligne (le nom)'); return out; }
+    const nom = String(L[0].t).trim(), mots = nom.split(/\s+/);
+    const card = ['BEGIN:VCARD', 'VERSION:3.0', 'N:' + (mots.length > 1 && !/\d/.test(nom) ? vc(mots.slice(-1)[0]) + ';' + vc(mots.slice(0, -1).join(' ')) : vc(nom)) + ';;;', 'FN:' + vc(nom)];
+    out.contenu.push(['Nom', nom]);
+    const adr = [], on = k => v[k] !== false;
+    L.slice(1).forEach((l, i) => {
       const t = String(l.t).trim(), chiffres = t.replace(/\D/g, '');
-      if (/[^\s@]+@[^\s@]+\.[^\s@]+/.test(t)) card.push('EMAIL:' + t.match(/[^\s@:]+@[^\s@]+/)[0]);
-      else if (l.ic === 'adr' || /\b\d{4,5}\s+\p{L}|\b(rue|avenue|boulevard|chemin|place|route|impasse|allée|quai)\b/iu.test(t)) adr.push(t);
-      else if (l.ic === 'web' || /^(https?:\/\/|www\.)|^[\w-]+(\.[\w-]+)*\.[a-z]{2,}(\/\S*)?$/i.test(t)) card.push('URL:' + t);
-      else if (l.ic === 'tel' || l.ic === 'whatsapp' || (chiffres.length >= 8 && chiffres.length >= t.length / 2)) card.push((l.ic === 'fax' ? 'TEL;TYPE=FAX:' : 'TEL:') + t.replace(/^[^\d+]+/, ''));
+      if (/[^\s@]+@[^\s@]+\.[^\s@]+/.test(t)) { if (on('qf_email')) { const m = t.match(/[^\s@:]+@[^\s@]+/)[0]; card.push('EMAIL;TYPE=INTERNET:' + m); out.contenu.push(['E-mail', m]); } }
+      else if (l.ic === 'adr' || /\b\d{4,5}\s+\p{L}|\b(rue|avenue|boulevard|chemin|place|route|impasse|allée|quai)\b/iu.test(t)) { if (on('qf_adr')) adr.push(t); }
+      else if (l.ic === 'web' || /^(https?:\/\/|www\.)|^[\w-]+(\.[\w-]+)*\.[a-z]{2,}(\/\S*)?$/i.test(t)) { if (on('qf_web')) { const u = /^https?:/i.test(t) ? t : 'https://' + t; card.push('URL:' + u); out.contenu.push(['Site', t]); } }
+      else if (l.ic === 'tel' || l.ic === 'whatsapp' || l.ic === 'fax' || (chiffres.length >= 8 && chiffres.length >= t.length / 2)) { if (on('qf_tel')) { const n = t.replace(/^[^\d+]+/, ''); card.push((l.ic === 'fax' ? 'TEL;TYPE=FAX:' : 'TEL;TYPE=CELL:') + n); out.contenu.push([l.ic === 'fax' ? 'Fax' : 'Téléphone', n]); } }
+      else if (i === 0 && on('qf_poste')) { card.push('TITLE:' + vc(t)); out.contenu.push(['Métier', t]); }
     });
-    if (adr.length) card.push('ADR:;;' + adr.join(' ').replace(/;/g, ' ') + ';;;;');
-    return card.concat('END:VCARD').join('\n');
+    if (adr.length) {
+      const tout = adr.join(', '), m = tout.match(/^(.*?)[,\s]+(?:([A-Z]{1,2})[- ])?(\d{4,5})\s+([^,]+)$/);
+      card.push('ADR;TYPE=WORK:;;' + (m ? [vc(m[1]), vc(m[4]), '', m[3], ''].join(';') : vc(tout) + ';;;;'));
+      out.contenu.push(['Adresse', tout]);
+    }
+    out.data = card.concat('END:VCARD').join('\n');
+    return out;
+  }
+  const contenuQR = v => qrInfo(v).data;
+  /* Message sous les réglages : contenu, manques, lisibilité à la taille choisie. */
+  function apercuQR(v) {
+    const q = qrInfo(v);
+    if (!q.data || q.erreurs.length) return `<span class="qr-ko">Pas de QR code pour l’instant : il faut ${q.erreurs.join(', ') || 'du contenu'}.</span>`;
+    const M = O.qrMatrix(q.data), taille = v.qw ?? 17, module = taille / (M.length + 4), mini = Math.ceil((M.length + 4) * .38);
+    return `<span class="qr-ok">✓ Le QR code contient : ${q.contenu.filter(x => x[1]).map(([a, b]) => `${a} : <b>${E(b)}</b>`).join(' · ')}</span>`
+      + (module < .28 ? `<br><span class="qr-ko">Attention : à ${Math.round(taille)} mm, il sera difficile à lire une fois imprimé. Agrandissez-le à ${mini} mm au moins, ou retirez des informations.</span>` : '');
   }
 
   /* Logo et QR code : posés librement, en pourcentage de la carte. */
@@ -157,6 +182,26 @@
   }
 
   const POSITION = { logo: ['lx', 'ly'], qr: ['qx', 'qy'] };
+  /* Réglages du QR code communs aux cartes : ce qu'il contient, ce qu'on y met, et le contrôle. */
+  const champsQR = (types, faces) => [
+    F.seg('qr', 'QR code', faces),
+    F.seg('qrtype', 'Il contient', types, { if: v => v.qr !== 'non' }),
+    F.note('La fiche contact est tirée des lignes de la carte. Cochez ce qu’elle doit contenir :', { if: v => v.qr !== 'non' && v.qrtype === 'fiche' }),
+    F.check('qf_tel', 'Téléphone', { d: true, if: v => v.qr !== 'non' && v.qrtype === 'fiche' }),
+    F.check('qf_email', 'E-mail', { d: true, if: v => v.qr !== 'non' && v.qrtype === 'fiche' }),
+    F.check('qf_adr', 'Adresse', { d: true, if: v => v.qr !== 'non' && v.qrtype === 'fiche' }),
+    F.check('qf_web', 'Site web', { d: true, if: v => v.qr !== 'non' && v.qrtype === 'fiche' }),
+    F.check('qf_poste', 'Métier (2e ligne)', { d: true, if: v => v.qr !== 'non' && v.qrtype === 'fiche' }),
+    F.note('Écrivez le nom du réseau après « Réseau : » et le code après « Mot de passe : ». Le téléphone se connecte en visant le QR code.', { if: v => v.qr !== 'non' && v.qrtype === 'wifi' }),
+    F.seg('qw_sec', 'Sécurité du réseau', [['WPA', 'WPA / WPA2 / WPA3'], ['WEP', 'WEP (ancien)']], { d: 'WPA', if: v => v.qr !== 'non' && v.qrtype === 'wifi', h: 'Presque toutes les box utilisent WPA. Sans mot de passe, le réseau est indiqué comme ouvert.' }),
+    F.check('qw_cache', 'Réseau masqué (il n’apparaît pas dans la liste)', { if: v => v.qr !== 'non' && v.qrtype === 'wifi' }),
+    F.note('Écrivez le bénéficiaire après « Bénéficiaire : » et le compte après « IBAN : » (et si vous voulez « BIC : », « Montant : », « Référence : »).', { if: v => v.qr !== 'non' && v.qrtype === 'paiement' }),
+    F.check('qp_montant', 'Mettre le montant dans le QR code', { d: true, if: v => v.qr !== 'non' && v.qrtype === 'paiement' }),
+    F.check('qp_ref', 'Mettre la référence ou la communication', { d: true, if: v => v.qr !== 'non' && v.qrtype === 'paiement' }),
+    F.area('qrtxt', 'Lien ou texte du QR code', { rows: 2, if: v => v.qr !== 'non' && ['lien', 'texte'].includes(v.qrtype) }),
+    F.note(apercuQR, { if: v => v.qr !== 'non' }),
+    F.pad('Position et taille du QR code', ['qx', 83], ['qy', 74], ['qw', 17], { if: v => v.qr !== 'non' })
+  ];
   function glisser(sheets, v, fini) {
     sheets._v = v; sheets._fini = fini;
     if (sheets._drag) return;
@@ -204,10 +249,7 @@
       { t: 'Logo et QR code', fields: [
         F.image('c_logo', 'Logo'), F.pad('Position et taille du logo', ['lx', 82], ['ly', 22], ['lw', 16], { if: v => v.c_logo }),
         F.check('logo_verso', 'Logo aussi au verso', { if: v => v.c_logo && v.verso }),
-        F.seg('qr', 'QR code', [['non', 'Sans'], ['recto', 'Au recto'], ['verso', 'Au verso']]),
-        F.seg('qrtype', 'Il contient', [['fiche', 'Fiche contact'], ['lien', 'Un lien'], ['texte', 'Un texte']], { if: v => v.qr !== 'non', h: 'La fiche contact est tirée des lignes du recto.' }),
-        F.area('qrtxt', 'Lien ou texte du QR code', { rows: 2, if: v => v.qr !== 'non' && v.qrtype !== 'fiche' }),
-        F.pad('Position et taille du QR code', ['qx', 83], ['qy', 74], ['qw', 17], { if: v => v.qr !== 'non' })
+        ...champsQR([['fiche', 'Fiche contact'], ['lien', 'Un lien'], ['wifi', 'Wi-Fi'], ['paiement', 'Paiement'], ['texte', 'Un texte']], [['non', 'Sans'], ['recto', 'Au recto'], ['verso', 'Au verso']])
       ] },
       { t: 'Fond et décor', fields: [...decorFields(), chevaucher()] },
       { t: 'Verso', fields: [
@@ -282,7 +324,7 @@
 
   function carteAdresse(v, a) {
     const tel = String(a.tel || '').trim();
-    const fiche = v.qr && (a.nom || a.tel) ? O.qr(['BEGIN:VCARD', 'VERSION:3.0', 'FN:' + (a.nom || a.spec || ''), a.spec && 'TITLE:' + a.spec, tel && 'TEL:' + tel, a.adr && 'ADR:;;' + String(a.adr).replace(/\n/g, ' ') + ';;;;', 'END:VCARD'].filter(Boolean).join('\n'), '#161233', 'adqr') : '';
+    const fiche = v.qr && (a.nom || a.tel) ? O.qr(['BEGIN:VCARD', 'VERSION:3.0', 'N:' + vc(a.nom || a.spec || '') + ';;;;', 'FN:' + vc(a.nom || a.spec || ''), a.spec && 'TITLE:' + vc(a.spec), tel && 'TEL:' + tel, a.adr && 'ADR:;;' + String(a.adr).replace(/\n/g, ' ') + ';;;;', 'END:VCARD'].filter(Boolean).join('\n'), '#161233', 'adqr') : '';
     const pied = (v.lignes ? `<div class="adl"><span>Pour</span><i></i></div><div class="adl"><span>Motif</span><i></i></div>` : '')
       + (v.de || v.de_tel ? `<div class="adde">De la part de ${E([v.de, v.de_tel].filter(Boolean).join(' · '))}</div>` : '');
     return `<div class="adc${v.align === 'c' ? ' centre' : ''}" data-autofit>
@@ -360,15 +402,25 @@
   };
   const reponse = (lignes, re) => (lignesDe(lignes).map(l => String(l.t).match(/^([^:]*):\s*(\S.*)$/)).find(m => m && re.test(m[1])) || [])[2] || '';
   /* QR code de virement (norme EPC) à partir de ce qui est écrit sur la carte. */
-  function epc(lignes) {
-    const nom = reponse(lignes, /b[ée]n[ée]ficiaire/i), iban = reponse(lignes, /iban|compte/i).replace(/\s/g, '').toUpperCase(), montant = O.num(reponse(lignes, /montant/i).replace(/[^\d,.]/g, ''));
-    if (!nom || !/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(iban)) return '';
-    return ['BCD', '002', '1', 'SCT', '', nom.slice(0, 70), iban, montant > 0 ? 'EUR' + montant.toFixed(2) : '', '', '', reponse(lignes, /communication|r[ée]f[ée]rence/i).slice(0, 140)].join('\n');
+  function epc(v) {
+    const lignes = v.lignes, out = { data: '', contenu: [], erreurs: [] };
+    if (v.pays === 'ch' || v.pays === 'qc') { out.erreurs.push(v.pays === 'ch' ? 'une QR-facture (la Suisse n’utilise pas ce QR de virement : faites une facture)' : 'un IBAN européen (pas de QR de virement au Québec)'); return out; }
+    const nom = reponse(lignes, /b[ée]n[ée]ficiaire|titulaire/i), iban = reponse(lignes, /iban|compte/i), bic = reponse(lignes, /bic|swift/i);
+    const montant = v.qp_montant === false ? '' : reponse(lignes, /montant/i).replace(/[^\d,.]/g, '');
+    const ref = v.qp_ref === false ? '' : reponse(lignes, /communication|r[ée]f[ée]rence/i);
+    const rf = O.paie.rfValide(ref) ? ref : '';
+    const q = O.paie.epc({ nom, iban, bic, montant: montant ? O.num(montant) : null, rf, texte: rf ? '' : ref });
+    q.contenu = [['Bénéficiaire', nom], ['IBAN', iban && O.paie.ibanFormat(iban)], ['BIC', bic], ['Montant', montant ? montant + ' €' : 'libre'], [rf ? 'Référence' : 'Communication', ref]];
+    if (q.erreurs.length) q.erreurs = q.erreurs.map(e => e.replace('le nom du bénéficiaire', 'le nom après « Bénéficiaire : »').replace('l’IBAN', 'le compte après « IBAN : »'));
+    return q;
   }
   /* QR code Wi-Fi : le téléphone se connecte en le visant. */
-  function wifi(lignes) {
-    const ssid = reponse(lignes, /r[ée]seau|wi-?fi|ssid/i), pass = reponse(lignes, /mot de passe|code|cl[ée]/i), e = t => t.trim().replace(/([\\;,:"])/g, '\\$1');
-    return ssid ? `WIFI:T:${pass ? 'WPA' : 'nopass'};S:${e(ssid)};${pass ? 'P:' + e(pass) + ';' : ''};` : '';
+  function wifi(v) {
+    const lignes = v.lignes, ssid = reponse(lignes, /r[ée]seau|wi-?fi|ssid/i), pass = reponse(lignes, /mot de passe|code|cl[ée]/i), e = t => t.trim().replace(/([\\;,:"])/g, '\\$1');
+    const sec = pass ? (v.qw_sec || 'WPA') : 'nopass', out = { data: '', contenu: [['Réseau', ssid], ['Mot de passe', pass ? pass : 'aucun'], ['Sécurité', { WPA: 'WPA/WPA2/WPA3', WEP: 'WEP', nopass: 'ouvert' }[sec]], ['Réseau masqué', v.qw_cache ? 'oui' : '']], erreurs: [] };
+    if (!ssid) { out.erreurs.push('le nom du réseau après « Réseau : »'); return out; }
+    out.data = `WIFI:T:${sec};S:${e(ssid)};${pass ? 'P:' + e(pass) + ';' : ''}${v.qw_cache ? 'H:true;' : ''};`;
+    return out;
   }
   const grandeur = v => v.fmt === 'a6' ? 1.45 : v.fmt === 'moyen' ? 1.18 : 1;
 
@@ -383,12 +435,7 @@
       ] },
       { t: 'Logo et QR code', fields: [
         F.image('c_logo', 'Logo'), F.pad('Position et taille du logo', ['lx', 85], ['ly', 80], ['lw', 14], { if: v => v.c_logo }),
-        F.seg('qr', 'QR code', [['non', 'Sans'], ['recto', 'Avec']]),
-        F.seg('qrtype', 'Il sert à', [['paiement', 'Payer'], ['wifi', 'Wi-Fi'], ['lien', 'Ouvrir un lien'], ['texte', 'Lire un texte']], { if: v => v.qr !== 'non' }),
-        F.note('Écrivez le nom du réseau après « Réseau : » et le code après « Mot de passe : » : le QR code apparaît. Le téléphone se connecte en le visant.', { if: v => v.qr !== 'non' && v.qrtype === 'wifi' }),
-        F.note('Écrivez le bénéficiaire après « Bénéficiaire : » et le compte après « IBAN : » : le QR code apparaît. Testez-le avec votre banque.', { if: v => v.qr !== 'non' && v.qrtype === 'paiement' }),
-        F.area('qrtxt', 'Lien ou texte', { rows: 2, if: v => v.qr !== 'non' && !['paiement', 'wifi'].includes(v.qrtype) }),
-        F.pad('Position et taille du QR code', ['qx', 83], ['qy', 74], ['qw', 17], { if: v => v.qr !== 'non' })
+        ...champsQR([['paiement', 'Payer'], ['wifi', 'Wi-Fi'], ['lien', 'Ouvrir un lien'], ['fiche', 'Fiche contact'], ['texte', 'Lire un texte']], [['non', 'Sans'], ['recto', 'Avec']])
       ] },
       { t: 'Style et format', fields: [
         F.seg('fmt', 'Taille', [['pays', 'Carte de visite'], ['moyen', '100 × 70 mm'], ['a6', 'Grande (A6)']]),

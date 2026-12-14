@@ -24,6 +24,12 @@ export const AIDE = {
   'note-de-frais': ['Pour se faire rembourser des dépenses avancées pour son employeur, son association ou son entreprise : repas, trajets, kilomètres, achats. Les totaux sont calculés et le document est prêt à signer, avec les justificatifs à joindre.', [
     ['Les indemnités kilométriques sont-elles calculées ?', 'Vous indiquez les kilomètres et le taux à appliquer ; le montant se calcule. Le taux dépend de votre pays, de votre véhicule et de votre employeur : vérifiez-le avant de l’utiliser.'],
   ]],
+  'qr-code': ['Pour créer un QR code qui ouvre un site, connecte au Wi-Fi, enregistre un contact, prépare un e-mail, un SMS, un appel ou un message WhatsApp, propose un virement, montre un lieu ou ajoute un événement à l’agenda. Le contenu exact est affiché, et le QR code est relu par le navigateur quand il en est capable. Vous le téléchargez en image PNG (fond transparent possible), en SVG pour l’imprimeur ou en PDF prêt à imprimer.', [
+    ['Le QR code expire-t-il ?', 'Non. Le contenu est écrit dans le QR code lui-même, sans passer par un site intermédiaire : il fonctionne tant que le lien, le réseau ou le numéro existent.'],
+    ['Quelle taille choisir pour l’impression ?', 'Au moins 2 à 3 cm pour une carte lue de près. Comptez environ 1 cm de côté par 10 cm de distance : une affiche lue à 2 mètres demande un QR code de 20 cm.'],
+    ['Puis-je mettre mon logo au centre ?', 'Oui. Le QR code passe alors en résistance maximale pour rester lisible malgré le logo, et la lecture est vérifiée.'],
+    ['Comment partager mon Wi-Fi sans donner le mot de passe à voix haute ?', 'Choisissez Wi-Fi, saisissez le nom du réseau et le mot de passe : vos invités visent le QR code avec l’appareil photo et se connectent directement.'],
+  ]],
   'carte-visite': ['Pour des cartes de visite personnelles ou professionnelles à imprimer chez soi ou chez un imprimeur. Chaque ligne se règle séparément (police, taille, gras, alignement), la carte est blanche et centrée par défaut, et vous pouvez ajouter un logo, un décor discret et un QR code (site, coordonnées, Wi-Fi).', [
     ['Quel papier utiliser ?', 'Un papier épais (250 g/m² ou plus) donne de bonnes cartes. Des traits de coupe aident à découper droit ; vous pouvez aussi produire un fichier pour imprimeur.'],
     ['Le QR code peut-il ajouter mes coordonnées au téléphone ?', 'Oui : le QR code « carte de contact » enregistre votre nom, téléphone et e-mail dans les contacts de la personne qui le scanne. Testez-le avec votre téléphone avant d’imprimer en nombre.'],

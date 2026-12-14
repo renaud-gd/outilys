@@ -9,7 +9,7 @@ import { PDF_TACHES } from './build-pdf.mjs';
 
 const ROOT = path.dirname(new URL(import.meta.url).pathname);
 const SITE = 'https://outilys.cloud';
-const scripts = ['core', 'carnet', 'pdf', 'docx', 'data', 'icons', 'qr', 'tools/_docs', 'tools/commerce', 'tools/cartes', 'tools/travail', 'tools/logement', 'tools/courriers', 'tools/juridique', 'tools/ventes', 'tools/calculs', 'tools/etiquettes', 'tools/ecole'];
+const scripts = ['core', 'carnet', 'catalogue', 'pdf', 'docx', 'data', 'icons', 'qr', 'tools/_docs', 'tools/commerce', 'tools/cartes', 'tools/qrcode', 'tools/travail', 'tools/logement', 'tools/courriers', 'tools/juridique', 'tools/ventes', 'tools/calculs', 'tools/etiquettes', 'tools/ecole'];
 
 const window = {};
 const ctx = vm.createContext({ window, Intl, console });
@@ -105,6 +105,7 @@ ${voisins.length ? `<h2>Dans la même rubrique : ${esc(c.name)}</h2><ul class="a
       fil([['Accueil', ''], [c.name, '#' + c.id], [t.title, t.id + '/']]), faqLd(faq)] });
 }
 html({ dir: 'carnet', page: 'carnet', title: 'Mon carnet — Outilys', desc: 'Vos identités, vos clients et vos contacts, saisis une fois et repris sur tous vos documents.' });
+html({ dir: 'catalogue', page: 'catalogue', title: 'Mon catalogue — Outilys', desc: 'Vos prestations, articles et frais avec leurs prix, par entreprise, repris en un clic sur vos devis et factures.' });
 html({ dir: 'sauvegarde', page: 'sauvegarde', title: 'Sauvegarde de mes données — Outilys', desc: 'Sauvegardez en un fichier vos documents, profils et carnet, restaurez-les sur un autre appareil ou téléchargez-les en PDF et Word.' });
 html({ dir: 'mes-documents', page: 'documents', title: 'Mes documents — Outilys', desc: 'Retrouvez, sauvegardez et effacez vos documents enregistrés dans ce navigateur.' });
 const pdfLd = (nom, desc, dir) => ({ '@type': 'WebApplication', name: nom, description: desc, url: `${SITE}/${dir}/`, inLanguage: 'fr', applicationCategory: 'UtilitiesApplication', operatingSystem: 'Web', isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' } });
@@ -141,7 +142,7 @@ html({
 <h2>Polices et crédits</h2><p>Polices libres (licences SIL OFL ou Apache 2.0) : Merriweather, Open Sans, Roboto, Lora, Great Vibes, Dancing Script, Quicksand, Comfortaa, Righteous, Playball, Lobster, Poiret One, Patrick Hand, Limelight, Pirata One. Logo, illustrations et textes : Outilys.</p></div>`
 });
 
-const urls = ['', ...O.tools.map(t => t.id + '/'), 'editeur-pdf/', ...PDF_TACHES.map(p => p.id + '/'), 'mes-documents/', 'sauvegarde/', 'carnet/', 'sources/', 'mentions-legales/'];
+const urls = ['', ...O.tools.map(t => t.id + '/'), 'editeur-pdf/', ...PDF_TACHES.map(p => p.id + '/'), 'mes-documents/', 'sauvegarde/', 'carnet/', 'catalogue/', 'sources/', 'mentions-legales/'];
 // Date de dernière modification : ne change que si le contenu de la page change (sinon Google ignore les dates).
 const DATES_F = path.join(ROOT, 'dates-pages.json');
 const anciennes = fs.existsSync(DATES_F) ? JSON.parse(fs.readFileSync(DATES_F, 'utf8')) : {};

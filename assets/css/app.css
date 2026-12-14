@@ -810,3 +810,87 @@ body.pe-open .aide{display:none}
 .sv-ligne{padding:10px 0;border-top:1px solid var(--line)}.sv-ligne:first-of-type{border-top:0}
 .sv-danger summary{cursor:pointer;font-weight:700;color:#b42318}
 .doc-sauve{border:1px solid var(--line);border-radius:var(--r);padding:10px 14px;margin:14px 0}
+
+/* QR de paiement sur la facture */
+.qr-pay{display:inline-flex;flex-direction:column;align-items:center;gap:1mm;margin-right:4mm;vertical-align:top}.qr-pay span{font-size:7pt;color:#555}
+.hint .qr-ok{color:var(--ok,#1f7a3a)}.hint .qr-ko{color:#b42318}
+/* QR-facture suisse : volet de 210 × 105 mm (récépissé 62 mm + section paiement 148 mm), selon les directives SIX. */
+.volet{z-index:2}
+.qbill{position:relative;width:210mm;height:105mm;background:#fff;color:#000;font-family:Helvetica,Arial,sans-serif;border-top:.2mm dashed #000;box-sizing:border-box;line-height:1.15}
+.qbill *{box-sizing:border-box;margin:0;color:#000}
+.qbill h3{font-size:11pt;font-weight:700;margin:0;height:7mm;font-family:Helvetica,Arial,sans-serif}
+.qbill b{font-weight:700}
+.qb-recu{position:absolute;left:0;top:0;width:62mm;height:105mm;padding:5mm;border-right:.2mm dashed #000}
+.qb-r{font-size:8pt;line-height:9pt;margin-bottom:3mm}.qb-r b{font-size:6pt}
+.qb-recu .qb-mt{position:absolute;left:5mm;top:68mm;display:flex;gap:6mm;font-size:8pt;line-height:9pt}.qb-recu .qb-mt b{font-size:6pt}
+.qb-depot{position:absolute;right:5mm;top:82mm;font-size:6pt;text-align:right}
+.qb-paie{position:absolute;left:62mm;top:0;width:148mm;height:105mm;padding:5mm}
+.qb-qr{position:absolute;left:5mm;top:17mm;width:46mm;height:46mm}
+.qb-mt2{position:absolute;left:5mm;top:68mm;display:flex;gap:6mm;font-size:10pt;line-height:11pt}.qb-mt2 b{font-size:8pt}
+.qb-info{position:absolute;left:56mm;top:5mm;width:87mm}
+.qb-p{font-size:10pt;line-height:11pt;margin-bottom:3.5mm;overflow-wrap:anywhere}.qb-p b{font-size:8pt}
+.qb-coin{display:block;margin-top:1mm}
+
+/* Générateur de QR code */
+.qrg{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:18px;align-items:start;max-width:1100px;margin:0 auto}
+.qrg-types{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+.qrg-types button{padding:8px 13px;border-radius:99px;border:1px solid var(--line);background:var(--bg);font:inherit;font-weight:600;cursor:pointer;color:inherit}
+.qrg-types button[aria-selected=true]{background:var(--iris);border-color:var(--iris);color:#fff}
+.qrg-champs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.qrg-champs .fld{grid-column:auto;display:flex;flex-direction:column;gap:5px;min-width:0}
+.qrg-champs .full{grid-column:1/-1}
+.qrg-champs .chk{flex-direction:row;align-items:center;gap:9px;font-weight:600}
+.qrg-champs input[type=color]{width:100%;height:42px;padding:3px}
+.qrg-style{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+.qrg-style summary{font-weight:700;cursor:pointer;margin-bottom:12px}
+.qrg-logo{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.qrg-logo img{width:44px;height:44px;object-fit:contain;border-radius:8px;border:1px solid var(--line);background:#fff}
+.qrg-out{position:sticky;top:84px}
+.qrg-prev{border-radius:16px;padding:18px;display:flex;flex-direction:column;align-items:center;border:1px solid var(--line);min-height:220px;justify-content:center}
+.qrg-prev svg{width:min(100%,300px);height:auto;display:block}
+.qrg-prev.damier{background:repeating-conic-gradient(#e7e5ef 0 25%,#fff 0 50%) 0 0/18px 18px}
+.qrg-leg{margin:8px 0 0;font-weight:600;text-align:center;font-size:18px}
+.qrg-vide{color:var(--mute);text-align:center}
+.qrg-verif{font-weight:600;margin:12px 0 6px}
+.qrg-contenu{list-style:none;padding:0;margin:6px 0 10px;font-size:14px}
+.qrg-contenu li{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid var(--line)}
+.qrg-contenu span{color:var(--mute);flex:none}.qrg-contenu b{text-align:right;overflow-wrap:anywhere;font-weight:600}
+.qrg-dl{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.qrg-dl .fld{display:flex;flex-direction:column;gap:5px}
+.qrg-btns{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}
+.qrg-btns .btn[disabled]{opacity:.45;pointer-events:none}
+@media (max-width:860px){.qrg{grid-template-columns:1fr}.qrg-out{position:static}}
+@media (max-width:520px){.qrg-champs{grid-template-columns:1fr}}
+
+/* Mon catalogue */
+.ct-page .cn-titre{align-items:flex-end;gap:16px;flex-wrap:wrap}
+.ct-page .cn-titre h1{margin-bottom:6px}.ct-page .cn-titre p{margin:0;color:var(--mute)}
+.ct-outils{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 10px}
+.ct-outils .cn-q{flex:1 1 260px;margin:0}
+.ct-outils select{padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit}
+.ct-liste{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--card)}
+.ct-liste:has(.ct-vide),.ct-liste:has(>.hint){border:0;background:none}
+.ct-liste h3{margin:0;padding:10px 16px 6px;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);background:var(--soft)}
+.ct-ico{flex:none;width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:color-mix(in srgb,var(--iris) 14%,transparent);color:var(--iris)}
+.ct-ico.g-article{background:color-mix(in srgb,#0E9F6E 16%,transparent);color:#0E9F6E}
+.ct-ico.g-frais{background:color-mix(in srgb,#D97706 16%,transparent);color:#D97706}
+.ct-ico .ic{width:20px;height:20px}
+.ct-prix{margin-left:auto;text-align:right;flex:none;display:flex;flex-direction:column;padding-left:12px}
+.ct-prix b{font-variant-numeric:tabular-nums}.ct-prix small{color:var(--mute);font-size:12.5px}
+.ct-vide{border:2px dashed var(--line);border-radius:18px;padding:28px;text-align:center}
+.ct-vide p{max-width:560px;margin:8px auto 16px;color:var(--mute)}
+.ct-form .seg{flex-wrap:wrap}
+.ct-d .cn-grid .fld{grid-column:auto}.ct-d .cn-grid .full{grid-column:1/-1}.ct-d .cn-grid .hint{margin:0}
+dialog.ct-d form{display:flex;flex-direction:column;min-height:0;max-height:88vh}
+@media (max-width:640px){.ct-prix small{display:none}.ct-outils select{flex:1}}
+
+/* Menu : sur les écrans moyens, il passe sous le logo et défile, au lieu de pousser les boutons hors de l'écran. */
+@media (max-width:1100px){.top nav{gap:15px}}
+@media (min-width:641px) and (max-width:1200px){
+  .top{flex-wrap:wrap;row-gap:4px}
+  .top .brand{margin-right:auto}
+  .top nav{order:3;width:100%;gap:8px;overflow-x:auto;margin:0;padding:2px 0 4px;scrollbar-width:none}
+  .top nav::-webkit-scrollbar{display:none}
+  .top nav a{padding:8px 10px;border-radius:99px}
+  .top nav a:first-child{padding-left:0}
+}

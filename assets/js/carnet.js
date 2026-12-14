@@ -102,6 +102,7 @@
     return d;
   }
   const head = titre => `<div class="cn-head"><h2>${E(titre)}</h2><button type="button" class="del" data-x aria-label="Fermer">×</button></div>`;
+  C.dialog = dialog; C.head = head;
 
   /* ---------- La fiche : la même fenêtre depuis le carnet et depuis un document ---------- */
   const champ = ([k, l, t, only], e) => `<div class="fld${only ? ' only-' + only : ''}"><label for="cn_${only || ''}${k}">${Array.isArray(l) ? `<span class="only-part">${l[0]}</span><span class="only-pro">${l[1]}</span>` : l}</label>${k === 'civ'

@@ -37,10 +37,37 @@
   }
   O.compute = compute;
 
-  function epc(v, montant) {
-    const iban = String(v.me_iban || '').replace(/\s/g, '').toUpperCase();
-    if (!/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(iban) || montant <= 0 || montant > 999999999.99) return '';
-    return ['BCD', '002', '1', 'SCT', String(v.me_bic || '').replace(/\s/g, ''), String(v.me_nom || '').slice(0, 70), iban, 'EUR' + montant.toFixed(2), '', '', String(v.numero || '').slice(0, 140)].join('\n');
+  /* Montant dû sur le document (acompte compris), pour le QR de paiement. */
+  function du(id, v) {
+    const c = compute(v);
+    if (id !== 'facture-acompte') return c.net;
+    const k = O.num(v.pct) / 100, taxes = c.taxes.map(t => O.round(O.round(t.base * k) * (t.m / (t.base || 1))));
+    return O.round(O.round(c.ht * k) + O.round(taxes.reduce((a, t) => a + t, 0)));
+  }
+  const PAYS_CODE = { suisse: 'CH', france: 'FR', belgique: 'BE', luxembourg: 'LU', allemagne: 'DE', italie: 'IT', autriche: 'AT', liechtenstein: 'LI', espagne: 'ES', 'pays-bas': 'NL', portugal: 'PT' };
+  const codePays = s => { const t = String(s || '').trim().toLowerCase(); return /^[a-z]{2}$/.test(t) ? t.toUpperCase() : PAYS_CODE[t] || ''; };
+  /* Le QR de paiement d'une facture : virement SEPA (France, Belgique, Luxembourg) ou QR-facture (Suisse). */
+  const avecQR = (id, v) => v.qrpay && (id === 'facture' || id === 'facture-acompte') && !v.proforma && ['fr', 'be', 'lu', 'ch'].includes(v.pays);
+  function paiement(id, v) {
+    const m = v.qr_montant === false ? null : du(id, v), P = O.paie;
+    if (v.pays === 'ch') {
+      const q = P.suisse({ nom: v.me_nom, adr: v.me_adr, cpville: v.me_cpville, iban: v.me_iban, montant: m, numero: v.numero, date: v.date, devise: O.PAYS.ch.devise,
+        texte: v.numero ? 'Facture ' + v.numero : '', debiteur: { nom: v.cli_nom, adr: v.cli_adr, cpville: v.cli_cpville, pays: codePays(v.cli_pays) } });
+      return Object.assign(q, { suisse: true, ref: q.ref, montant: m });
+    }
+    const ref = v.qr_ref || (v.pays === 'be' ? 'ogm' : 'texte');
+    const rf = ref === 'rf' ? P.rf(v.numero) : '', texte = ref === 'ogm' ? P.ogm(v.numero) : ref === 'texte' && v.numero ? 'Facture ' + v.numero : '';
+    const q = P.epc({ nom: v.me_nom, iban: v.me_iban, bic: v.me_bic, montant: m, rf, texte });
+    return Object.assign(q, { nom: v.me_nom, iban: v.me_iban, bic: v.me_bic, montant: m, ref: rf, texte });
+  }
+  /* Ce qu'il y a dans le QR code, ou ce qui manque, sous les cases à cocher. */
+  function apercuQR(id, v) {
+    const q = paiement(id, v);
+    if (q.erreurs.length) return `<span class="qr-ko">Pas de QR code pour l’instant : il faut ${q.erreurs.join(', ')}.</span>`;
+    const dev = v.pays === 'ch' ? q.devise : '€';
+    return '<span class="qr-ok">✓ QR code prêt. Il contient : ' + (q.suisse
+      ? O.paie.resume({ nom: q.cr.nom, iban: q.iban, montant: q.m, ref: q.tp === 'NON' ? '' : q.ref, texte: q.msg }, dev) + (q.db ? ' · Payeur : <b>' + O.esc(q.db.nom) + '</b>' : '')
+      : O.paie.resume(q, dev)) + '</span>';
   }
 
   function penalites(v) {
@@ -104,14 +131,14 @@
           F.check('duplicata', 'Duplicata', { if: () => isFact })
         ] },
         { t: isBL ? 'Articles livrés' : 'Lignes', fields: [
-          F.sel('_article', 'Ajouter depuis mon catalogue', () => [['', '— Choisir un article —']].concat(O.store.get('articles', []).map((x, i) => [String(i), x.desc])), { if: () => O.store.get('articles', []).length > 0 }),
+          F.sel('_article', 'Ajouter depuis mon catalogue', () => [['', '— Choisir une prestation ou un article —']].concat(O.catalogue.pour(v.me_nom).sort((a, b) => (a.rubrique || '').localeCompare(b.rubrique || '', 'fr') || a.desc.localeCompare(b.desc, 'fr')).map(x => [x.uid, (x.rubrique ? x.rubrique + ' · ' : '') + x.desc + (price && x.pu !== '' ? ' — ' + O.catalogue.prix(x, v.pays) + ' HT' + (x.unite ? ' / ' + x.unite : '') : '')])), { if: () => O.catalogue.pour(v.me_nom).length > 0 }),
           F.list('lignes', 'Détail', [
             F.text('desc', 'Désignation'),
             F.num('qte', 'Qté', { w: 1 }),
             F.text('unite', 'Unité', { w: 1, ph: 'h, m², u' }),
             ...(price ? [F.num('pu', 'Prix unitaire HT', { w: 1 }), F.sel('tva', 'Taxe', () => rates(v), { w: 1, if: () => v.me_regime !== 'franchise' }), F.num('remise', 'Remise %', { w: 1 })] : [F.num('commande', 'Qté commandée', { w: 1 })])
           ], { min: 1 })
-        ], extra: () => price ? '<button type="button" class="btn sm ghost full" data-act="saveArticles">Ajouter ces lignes à mon catalogue</button>' : '' },
+        ], extra: () => (price ? '<button type="button" class="btn sm ghost full" data-act="saveArticles">Ajouter ces lignes à mon catalogue</button>' : '') + `<p class="hint full"><a href="${document.body.dataset.root || '../'}catalogue/">Gérer mon catalogue</a></p>` },
         { t: 'Totaux et paiement', if: () => price, fields: [
           F.num('pct', 'Acompte demandé (%)', { d: 30, w: 1, if: () => id === 'facture-acompte' }),
           F.num('remise_glob', 'Remise globale %', { w: 1, if: () => id !== 'facture-acompte' }),
@@ -122,7 +149,10 @@
           F.text('taux_retard', 'Taux de pénalités de retard', { ph: 'trois fois le taux d’intérêt légal', if: v => !isDevis && (c === 'fr' || c === 'ch' || c === 'qc') }),
           F.text('escompte', 'Escompte pour paiement anticipé', { if: () => c === 'fr' && isFact }),
           F.check('kind_goods', 'Mention garantie légale (vente de biens à un particulier)', { if: v => c === 'fr' && !isB(v) && isFact }),
-          F.check('qrpay', 'QR code de virement SEPA (montant et IBAN pré-remplis)', { d: true, if: v => ['fr', 'be', 'lu'].includes(c) && id.startsWith('facture') && id !== 'facture-avoir' })
+          F.check('qrpay', c === 'ch' ? 'QR-facture (section paiement suisse, au bas du document)' : 'QR code de virement : le client scanne avec l’app de sa banque', { d: true, if: v => ['fr', 'be', 'lu', 'ch'].includes(c) && (id === 'facture' || id === 'facture-acompte') && !v.proforma }),
+          F.check('qr_montant', 'Mettre le montant à payer dans le QR code', { d: true, if: v => avecQR(id, v) }),
+          F.seg('qr_ref', 'Référence du paiement', [['texte', 'N° de facture']].concat(c === 'be' ? [['ogm', 'Communication structurée']] : [], [['rf', 'Référence RF']]), { d: () => c === 'be' ? 'ogm' : 'texte', if: v => avecQR(id, v) && c !== 'ch', h: 'La référence RF et la communication structurée sont contrôlées par la banque : le paiement est rapproché sans erreur.' }),
+          F.note(v => apercuQR(id, v), { if: v => avecQR(id, v) })
         ] },
         { t: 'Présentation et notes', fields: [
           F.seg('style', 'Modèle', [['bandeau', 'Bandeau'], ['epure', 'Épuré'], ['cadre', 'Classique']]),
@@ -138,7 +168,7 @@
     return v => {
       const P = O.PAYS[v.pays], M = n => O.money(n, v.pays), ac = v.accent || '#4B36E3';
       let c = compute(v);
-      let pctInfo = null;
+      let pctInfo = null, volet = '';
       if (id === 'facture-acompte') {
         const k = O.num(v.pct) / 100;
         pctInfo = { total: c.ttc };
@@ -172,8 +202,11 @@
 
       if (price) {
         const tl = (a, b, cls, sty) => `<div class="tl ${cls || ''}" ${sty ? `style="${sty}"` : ''}><span>${a}</span><span>${b}</span></div>`;
-        const qr = v.qrpay && ['fr', 'be', 'lu'].includes(v.pays) && (id === 'facture' || id === 'facture-acompte') && !v.proforma ? epc(v, c.net) : '';
-        const pay = `<div class="pay">${qr ? O.qr(qr, '#111', 'qr') : ''}<p>${v.reglement ? '<strong>Règlement :</strong> ' + O.esc(v.reglement) + '<br>' : ''}${v.conditions ? O.esc(v.conditions) + '<br>' : ''}${v.me_iban ? 'IBAN ' + O.esc(v.me_iban) + (v.me_bic ? ' · BIC ' + O.esc(v.me_bic) : '') : ''}${qr ? '<br><span class="small">Scannez pour payer par virement.</span>' : ''}</p></div>`;
+        const q = avecQR(id, v) ? paiement(id, v) : null, qr = q && !q.suisse ? q.data : '';
+        if (q && q.suisse && q.data) volet = O.paie.volet(q);
+        /* Une référence structurée doit aussi pouvoir être recopiée à la main. */
+        const refPay = q && q.data && !q.suisse && (q.ref || /^\+\+\+/.test(q.texte)) ? `<strong>${q.ref ? 'Référence' : 'Communication'} :</strong> ${O.esc(q.ref ? q.ref.replace(/(.{4})(?=.)/g, '$1 ') : q.texte)}<br>` : '';
+        const pay = `<div class="pay">${qr ? `<div class="qr-pay">${O.qr(qr, '#111', 'qr', { ecl: 'M' })}<span>Scannez pour payer</span></div>` : ''}<p>${refPay}${v.reglement ? '<strong>Règlement :</strong> ' + O.esc(v.reglement) + '<br>' : ''}${v.conditions ? O.esc(v.conditions) + '<br>' : ''}${v.me_iban ? 'IBAN ' + O.esc(v.me_iban) + (v.me_bic ? ' · BIC ' + O.esc(v.me_bic) : '') : ''}</p></div>`;
         const tot = `<div class="totals">
           ${c.remise && id !== 'facture-acompte' ? tl('Total avant remise', M(c.brut)) + tl('Remise ' + O.fmt(O.num(v.remise_glob), 0) + ' %', '− ' + M(c.remise)) : ''}
           ${c.port && id !== 'facture-acompte' ? tl('Frais de port HT', M(c.port)) : ''}
@@ -196,29 +229,25 @@
       if (isBL) flow.push(D.sign([['Le livreur', 'Nom et signature'], ['Le destinataire', 'Reçu en bon état — date et signature']]));
 
       const foot = [v.me_nom, v.me_forme, v.me_id && P.idLabel + ' ' + v.me_id, v.me_reg, v.pays === 'fr' || v.me_regime !== 'franchise' ? v.me_tva && v.me_regime !== 'franchise' && 'TVA ' + v.me_tva : ''].filter(Boolean).map(O.esc).join(' · ');
-      return { paper: { w: 210, h: 297, m: 14 }, cls: 'doc inv inv-' + st, flow, foot };
+      return { paper: { w: 210, h: 297, m: 14 }, cls: 'doc inv inv-' + st, flow, foot, volet };
     };
   }
 
   const actions = {
     saveArticles(v) {
-      const list = O.store.get('articles', []);
-      let n = 0;
-      (v.lignes || []).forEach(l => {
-        if (!l.desc) return;
-        const i = list.findIndex(x => x.desc === l.desc);
-        const rec = { desc: l.desc, unite: l.unite || '', pu: l.pu || '', tva: l.tva || '' };
-        if (i >= 0) list[i] = rec; else list.push(rec);
-        n++;
-      });
-      O.store.set('articles', list); O.toast(n ? n + ' article(s) dans votre catalogue.' : 'Aucune ligne à ajouter.');
+      const n = O.catalogue.depuisLignes((v.lignes || []).filter(l => l.desc), v.me_nom || '');
+      O.toast(n ? n + (n > 1 ? ' lignes enregistrées' : ' ligne enregistrée') + ' dans votre catalogue.' : 'Aucune ligne à ajouter.');
     }
   };
   function onChange(k, v) {
     if (k === '_article' && v._article !== '') {
-      const a = O.store.get('articles', [])[+v._article];
+      const a = O.catalogue.all().find(x => x.uid === v._article);
+      v._article = '';
+      if (!a) return;
       v.lignes = (v.lignes || []).filter(l => l.desc || l.pu);
-      v.lignes.push(Object.assign({ qte: '1' }, a)); v._article = '';
+      /* Le taux du catalogue n'est repris que s'il existe pour ce pays et ce régime ; sinon la ligne garde le taux du document. */
+      const tva = v.me_regime === 'franchise' ? '0' : O.PAYS[v.pays].tva.map(String).includes(String(a.tva)) ? String(a.tva) : undefined;
+      v.lignes.push(Object.assign({ qte: '1', desc: a.desc, unite: a.unite, pu: String(a.pu || '').replace('.', ',') }, tva !== undefined ? { tva } : {}));
     }
   }
   const ex = c => ({
