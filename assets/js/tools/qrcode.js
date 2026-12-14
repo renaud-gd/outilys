@@ -8,6 +8,24 @@
     ['lien', 'Lien / site'], ['wifi', 'Wi-Fi'], ['contact', 'Contact'], ['texte', 'Texte'], ['email', 'E-mail'], ['sms', 'SMS'],
     ['tel', 'Appel'], ['whatsapp', 'WhatsApp'], ['paiement', 'Virement'], ['lieu', 'Lieu'], ['evenement', 'Événement']
   ];
+  /* Exemples fictifs, un par type, pour voir tout de suite le résultat. */
+  const EXEMPLE = s => {
+    const d = new Date(); d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7 || 7));
+    const jour = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    return {
+      lien: { url: 'https://outilys.cloud' },
+      wifi: { ssid: 'Boutique-Invites', pass: 'Bienvenue2026', sec: 'WPA', cache: false },
+      contact: { prenom: 'Camille', nom: 'Durand', org: 'Atelier Durand', fonction: 'Gérante', mobile: '06 12 34 56 78', email: 'camille@example.org', site: 'https://example.org', adr: '12 rue des Lilas', cp: '44000', ville: 'Nantes', paysc: 'France' },
+      texte: { texte: 'Merci de votre visite ! Code de réduction : BIENVENUE10' },
+      email: { dest: 'contact@example.org', sujet: 'Demande de rendez-vous', message: 'Bonjour, je souhaite prendre rendez-vous.' },
+      sms: { numero: '06 12 34 56 78', message: 'Bonjour, je réserve une table pour 2 ce soir.' },
+      tel: { numero: '06 12 34 56 78' },
+      whatsapp: { numero: '06 12 34 56 78', message: 'Bonjour, je souhaite un renseignement.' },
+      paiement: s.pays === 'be' ? { benef: 'Atelier Durand', iban: 'BE68 5390 0754 7034', bic: '', montant: '45,00', ref: 'Facture 2026-014' } : { benef: 'Atelier Durand', iban: 'FR76 3000 6000 0112 3456 7890 189', bic: '', montant: '45,00', ref: 'Facture 2026-014' },
+      lieu: { lieu_mode: 'adresse', lieu_adr: 'Place Royale, 44000 Nantes', lieu_nom: 'Atelier Durand' },
+      evenement: { ev_titre: 'Portes ouvertes de l’atelier', ev_debut: jour + 'T14:00', ev_fin: jour + 'T18:00', ev_jour: false, ev_lieu: '12 rue des Lilas, Nantes', ev_desc: 'Venez découvrir nos créations.' }
+    }[s.type] || {};
+  };
   const INDICATIF = { fr: '33', be: '32', ch: '41', lu: '352', qc: '1' };
   const INIT = {
     type: 'lien', url: '', texte: '', ssid: '', pass: '', sec: 'WPA', cache: false,
@@ -284,7 +302,8 @@
       const s = Object.assign({}, INIT, { pays: O.country() }, O.store.get('qrcode', {}));
       Object.keys(s).forEach(k => { if (k in INIT && typeof s[k] !== typeof INIT[k]) s[k] = INIT[k]; });
       if (!TYPES.some(x => x[0] === s.type)) s.type = 'lien';
-      root.innerHTML = `<div class="qrg">
+      root.innerHTML = `<div class="exbar"><p><b>Pour voir le résultat</b>, remplissez avec un exemple, puis remplacez par vos informations.</p><button type="button" class="btn exbtn" data-exemple>Remplir un exemple</button></div>
+        <div class="qrg">
         <div class="card-ui qrg-form">
           <div class="qrg-types" role="tablist" aria-label="Ce que contient le QR code">${TYPES.map(([k, l]) => `<button type="button" role="tab" data-type="${k}">${l}</button>`).join('')}</div>
           <div class="qrg-champs" id="qrgChamps"></div>
@@ -379,6 +398,7 @@
         const b = e.target.closest('button'); if (!b) return;
         if (b.dataset.type) { s.type = b.dataset.type; dessinerForm(); garder(); apercu(); return; }
         if (b.dataset.k && b.dataset.v != null) { s[b.dataset.k] = b.dataset.v; dessinerForm(); garder(); apercu(); return; }
+        if (b.hasAttribute('data-exemple')) { Object.assign(s, EXEMPLE(s)); dessinerForm(); garder(); apercu(); return; }
         if (b.hasAttribute('data-sanslogo')) { s.logo = ''; dessinerForm(); garder(); apercu(); return; }
         if (b.dataset.dl) { telecharger(b.dataset.dl).catch(() => O.toast('Le fichier n’a pas pu être créé. Réessayez.')); return; }
         if (b.hasAttribute('data-carnet') && O.carnet) O.carnet.pick({ titre: 'Reprendre un contact', pref: 'contacts', onPick: f => {

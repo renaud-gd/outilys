@@ -233,7 +233,7 @@
   /* ---------- CV ---------- */
   const xp = (k, l, a, b) => F.list(k, l, [F.text('titre', a), F.text('lieu', b, { w: 2 }), F.text('dates', 'Période', { w: 1 }), F.area('desc', 'Détails', { rows: 2 })], { min: 1, add: 'Ajouter' });
   T({
-    id: 'cv', cat: 'travail', icon: '🧑‍💼', title: 'CV', desc: 'Sept modèles, photo, couleurs au choix, une page ajustée automatiquement.',
+    id: 'cv', cat: 'travail', icon: '🧑‍💼', title: 'CV', desc: 'Sept modèles, photo, couleurs au choix, une page ajustée automatiquement, ou deux si le parcours est long.',
     word: true,
     form: () => [
       D.moi('Identité'),
@@ -250,7 +250,7 @@
       const ul = s => String(s || '').split('\n').filter(x => x.trim()).map(x => `<div class="li"><span class="dot" style="background:${a}"></span><span>${E(x)}</span></div>`).join('');
       const contact = [v.moi_adr, v.moi_cpville, v.moi_tel, v.moi_email, v.infos].filter(Boolean).map(x => `<div>${E(x)}</div>`).join('');
       const photo = v.photo ? `<img class="photo" src="${O.safeImg(v.photo)}" alt="">` : '';
-      const nom = `<div class="cv-nom">${V(v.moi_nom, 18)}</div><div class="cv-titre">${E(v.titre)}</div>`;
+      const nom = `<div class="cv-nom" data-tete>${V(v.moi_nom, 18)}</div><div class="cv-titre" data-tete>${E(v.titre)}</div>`;
       const main = (v.accroche ? `<p class="accroche">${O.nl(v.accroche)}</p>` : '') + ((list(v.exps)) ? h('Expériences') + list(v.exps) : '') + (list(v.formations) ? h('Formation') + list(v.formations) : '');
       const side = h('Contact') + contact + (v.competences ? h('Compétences') + ul(v.competences) : '') + (v.langues ? h('Langues') + ul(v.langues) : '') + (v.interets ? h('Centres d’intérêt') + `<p>${O.nl(v.interets)}</p>` : '');
       const m = v.modele || 'colonne';
@@ -260,14 +260,14 @@
       const rub = (titre, html) => html ? `<div class="rub"><h2 style="color:${a}">${titre}</h2><div>${html}</div></div>` : '';
       const page = {
         colonne: () => `<div class="cv cv-colonne"><div class="cv-main" data-col>${nomA}${main}</div><div class="cv-side" data-col>${photo}${side}</div></div>`,
-        nuit: () => `<div class="cv cv-colonne cv-nuit"><div class="cv-main" data-col>${nomA}<div class="cv-trait" style="background:${a}"></div>${main}</div><div class="cv-side" data-col>${photo}${side.replace(/color:[^;]+;border-color:[^"]+/g, 'color:#fff;border-color:' + a)}</div></div>`,
-        bandeau: () => `<div class="cv cv-bandeau"><div class="cv-top" style="background:${a}">${photo}<div>${nom}</div></div><div class="cv-cols"><div class="cv-main">${main}</div><div class="cv-side2">${side}</div></div></div>`,
-        sobre: () => `<div class="cv cv-sobre"><div class="cv-top2" style="border-color:${a}"><div>${nom}<div class="small">${ligne}</div></div>${photo}</div>${main}${trois}</div>`,
-        frise: () => `<div class="cv cv-sobre cv-frise" style="--a:${a}"><div class="cv-top2" style="border-color:${a}"><div>${nomA}<div class="small">${ligne}</div></div>${photo}</div>${main}${trois}</div>`,
-        elegant: () => `<div class="cv cv-sobre cv-elegant"><div class="cv-centre">${photo}${nomA}<div class="small">${ligne}</div><div class="cv-trait" style="background:${a}"></div></div>${main}${trois}</div>`,
-        rubriques: () => `<div class="cv cv-sobre cv-rubriques"><div class="cv-top2" style="border-color:${a}"><div>${nomA}<div class="small">${ligne}</div></div>${photo}</div>${v.accroche ? rub('Profil', `<p>${O.nl(v.accroche)}</p>`) : ''}${rub('Expériences', list(v.exps))}${rub('Formation', list(v.formations))}${rub('Compétences', ul(v.competences))}${rub('Langues', ul(v.langues))}${rub('Intérêts', v.interets ? `<p>${O.nl(v.interets)}</p>` : '')}</div>`
+        nuit: () => `<div class="cv cv-colonne cv-nuit"><div class="cv-main" data-col>${nomA}<div class="cv-trait" data-tete style="background:${a}"></div>${main}</div><div class="cv-side" data-col>${photo}${side.replace(/color:[^;]+;border-color:[^"]+/g, 'color:#fff;border-color:' + a)}</div></div>`,
+        bandeau: () => `<div class="cv cv-bandeau"><div class="cv-top" data-tete style="background:${a}">${photo}<div>${nom}</div></div><div class="cv-cols"><div class="cv-main" data-col>${main}</div><div class="cv-side2" data-col>${side}</div></div></div>`,
+        sobre: () => `<div class="cv cv-sobre" data-col><div class="cv-top2" data-tete style="border-color:${a}"><div>${nom}<div class="small">${ligne}</div></div>${photo}</div>${main}${trois}</div>`,
+        frise: () => `<div class="cv cv-sobre cv-frise" data-col style="--a:${a}"><div class="cv-top2" data-tete style="border-color:${a}"><div>${nomA}<div class="small">${ligne}</div></div>${photo}</div>${main}${trois}</div>`,
+        elegant: () => `<div class="cv cv-sobre cv-elegant" data-col><div class="cv-centre" data-tete>${photo}${nomA}<div class="small">${ligne}</div><div class="cv-trait" style="background:${a}"></div></div>${main}${trois}</div>`,
+        rubriques: () => `<div class="cv cv-sobre cv-rubriques" data-col><div class="cv-top2" data-tete style="border-color:${a}"><div>${nomA}<div class="small">${ligne}</div></div>${photo}</div>${v.accroche ? rub('Profil', `<p>${O.nl(v.accroche)}</p>`) : ''}${rub('Expériences', list(v.exps))}${rub('Formation', list(v.formations))}${rub('Compétences', ul(v.competences))}${rub('Langues', ul(v.langues))}${rub('Intérêts', v.interets ? `<p>${O.nl(v.interets)}</p>` : '')}</div>`
       }[m] || null;
-      return { paper: { m: 0 }, cls: D.cls(v), pages: [`<div data-autofit>${(page || (() => ''))()}</div>`] };
+      return { paper: { m: 0 }, cls: D.cls(v), suite: .8, pages: [`<div data-autofit>${(page || (() => ''))()}</div>`] };
     },
     docTitle: v => 'CV ' + (v.moi_nom || ''),
     /* Word : une seule colonne, dans l'ordre et avec les rubriques que lisent les logiciels de tri des candidatures (ATS). */
@@ -339,10 +339,10 @@
       const fort = plein ? '#ffffff' : ardoise ? '#FFD66B' : a;
       const points = String(v.desc || '').split('\n').filter(x => x.trim()).map(x => `<div class="li"><span class="dot" style="background:${fort}"></span><span>${E(x)}</span></div>`).join('');
       const tete = `<div class="kicker">${E(v.me_nom)}</div><div class="huge">${E(v.accroche)}</div>`;
-      const band = m === 'affiche' ? `<div class="band" style="background:${a}">${tete}</div>`
-        : m === 'photo' ? `${v.photo ? `<img class="hero-img" src="${O.safeImg(v.photo)}" alt="">` : '<div class="hero-img vide-img">Ajoutez une photo</div>'}<div class="band" style="background:${a}">${tete}</div>`
-          : `<div class="head" style="color:${m === 'typo' || m === 'cadre' ? a : fort}">${tete}</div>`;
-      return { paper: { w: land ? 297 : 210, h: land ? 210 : 297 }, cls: 'poster', pages: [`
+      const band = m === 'affiche' ? `<div class="band" data-tete style="background:${a}">${tete}</div>`
+        : m === 'photo' ? `${v.photo ? `<img class="hero-img" data-tete src="${O.safeImg(v.photo)}" alt="">` : '<div class="hero-img vide-img" data-tete>Ajoutez une photo</div>'}<div class="band" data-tete style="background:${a}">${tete}</div>`
+          : `<div class="head" data-tete style="color:${m === 'typo' || m === 'cadre' ? a : fort}">${tete}</div>`;
+      return { paper: { w: land ? 297 : 210, h: land ? 210 : 297 }, cls: 'poster', suite: .6, pages: [`
         <div data-autofit><div class="pf recrut m-${m}${land ? ' land' : ''}" style="${plein ? 'background:' + a + ';color:#fff' : ardoise ? 'background:#23302B;color:#F4F1E8' : ''}${m === 'cadre' ? ';border:9mm solid ' + a : ''}">
           ${band}
           <div class="pbody" data-col><div class="poste" style="color:${fort}">${V(v.poste, 14)}${v.mixte ? ' <span class="fhx">F/H/X</span>' : ''}</div>

@@ -196,7 +196,7 @@
     render: v => {
       const w = Math.min(180, Math.max(40, O.num(v.larg))), h = Math.min(120, Math.max(15, O.num(v.haut)));
       const noms = String(v.noms || 'Votre nom').split('\n').filter(x => x.trim());
-      const one = `<div class="bal ${v.style}" style="width:${w}mm;height:${h}mm;${v.style === 'laiton' ? '' : 'border-color:' + v.accent + ';color:' + v.accent}"><div>${noms.map(n => `<div class="n" style="font-size:${Math.min(18, h * 1.5 / (noms.length + 1))}pt">${E(n)}</div>`).join('')}${v.complement ? `<div class="c">${E(v.complement)}</div>` : ''}${v.pub ? '<div class="stop">STOP PUB</div>' : ''}</div></div>`;
+      const one = `<div class="bal ${v.style}" data-ajuste style="width:${w}mm;height:${h}mm;${v.style === 'laiton' ? '' : 'border-color:' + v.accent + ';color:' + v.accent}"><div>${noms.map(n => `<div class="n" style="font-size:${Math.min(18, h * 1.5 / (noms.length + 1))}pt">${E(n)}</div>`).join('')}${v.complement ? `<div class="c">${E(v.complement)}</div>` : ''}${v.pub ? '<div class="stop">STOP PUB</div>' : ''}</div></div>`;
       const copies = Math.max(1, Math.min(200, Math.round(O.num(v.copies)) || 1));
       return O.grid({ pays: v.pays, w, h, gap: 4, items: Array(copies).fill(one), traits: v.traits });
     },

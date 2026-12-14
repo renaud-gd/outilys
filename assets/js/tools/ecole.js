@@ -95,18 +95,24 @@
       const a = v.accent, pers = v.pers || [];
       const hours = s => { let t = 0; String(s || '').replace(/(\d{1,2})(?:[h:](\d{2})?)?\s*[-–à]\s*(\d{1,2})(?:[h:](\d{2})?)?/g, (m, a1, a2, b1, b2) => { let d = (+b1 + (+b2 || 0) / 60) - (+a1 + (+a2 || 0) / 60); if (d < 0) d += 24; t += d; return m; }); return t; };
       const fh = t => Math.floor(t) + ' h' + (Math.round(t % 1 * 60) ? ' ' + String(Math.round(t % 1 * 60)).padStart(2, '0') : '');
-      let html;
+      /* Beaucoup de lignes : le planning continue sur d'autres pages, avec l'en-tête des jours répété. */
+      const parPage = v.vue === 'mois' ? 17 : 12, paquets = [];
+      for (let i = 0; i < Math.max(1, pers.length); i += parPage) paquets.push(pers.slice(i, i + parPage));
+      let titre, grille;
       if (v.vue === 'mois') {
         const [y, m] = (v.mois || O.today().slice(0, 7)).split('-').map(Number), days = new Date(y, m, 0).getDate();
         const tpl = `40mm repeat(${days},1fr)`;
-        html = `<h1>${E(v.titre)}</h1><p class="sub">${MOIS[m - 1]} ${y}</p><div class="plan month" style="grid-template-columns:${tpl}"><div class="h" style="background:${a}">Nom</div>${Array.from({ length: days }, (_, i) => { const w = new Date(y, m - 1, i + 1).getDay(); return `<div class="h" style="background:${a}">${'DLMMJVS'[w]}<br>${i + 1}</div>`; }).join('')}${pers.map(p => `<div class="nm">${E(p.nom)}</div>${Array.from({ length: days }, (_, i) => { const w = new Date(y, m - 1, i + 1).getDay(); return `<div class="${w === 0 || w === 6 ? 'we' : ''}"></div>`; }).join('')}`).join('')}</div>`;
+        titre = `<h1>${E(v.titre)}</h1><p class="sub">${MOIS[m - 1]} ${y}`;
+        grille = lot => `<div class="plan month" style="grid-template-columns:${tpl}"><div class="h" style="background:${a}">Nom</div>${Array.from({ length: days }, (_, i) => { const w = new Date(y, m - 1, i + 1).getDay(); return `<div class="h" style="background:${a}">${'DLMMJVS'[w]}<br>${i + 1}</div>`; }).join('')}${lot.map(p => `<div class="nm">${E(p.nom)}</div>${Array.from({ length: days }, (_, i) => { const w = new Date(y, m - 1, i + 1).getDay(); return `<div class="${w === 0 || w === 6 ? 'we' : ''}"></div>`; }).join('')}`).join('')}</div>`;
       } else {
         const d0 = new Date((v.debut || O.today()) + 'T12:00'), mon = add(d0, -((d0.getDay() + 6) % 7));
         const ks = ['lun', 'mar', 'mer', 'jeu', 'ven', 'sam', 'dim'], tot = v.totaux === 'h';
         const tpl = `42mm repeat(7,1fr)${tot ? ' 22mm' : ''}`;
-        html = `<h1>${E(v.titre)}</h1><p class="sub">Semaine du ${E(O.date(key(mon)))} au ${E(O.date(key(add(mon, 6))))}</p><div class="plan" style="grid-template-columns:${tpl}"><div class="h" style="background:${a}">Nom</div>${JOURS.map((j, i) => `<div class="h" style="background:${a}">${j}<br>${add(mon, i).getDate()}</div>`).join('')}${tot ? `<div class="h" style="background:${a}">Total</div>` : ''}${pers.map(p => `<div class="nm">${E(p.nom)}</div>${ks.map((k, i) => `<div class="${i > 4 ? 'we' : ''}">${E(p[k])}</div>`).join('')}${tot ? `<div class="tt">${fh(ks.reduce((s, k) => s + hours(p[k]), 0))}</div>` : ''}`).join('')}</div>`;
+        titre = `<h1>${E(v.titre)}</h1><p class="sub">Semaine du ${E(O.date(key(mon)))} au ${E(O.date(key(add(mon, 6))))}`;
+        grille = lot => `<div class="plan" style="grid-template-columns:${tpl}"><div class="h" style="background:${a}">Nom</div>${JOURS.map((j, i) => `<div class="h" style="background:${a}">${j}<br>${add(mon, i).getDate()}</div>`).join('')}${tot ? `<div class="h" style="background:${a}">Total</div>` : ''}${lot.map(p => `<div class="nm">${E(p.nom)}</div>${ks.map((k, i) => `<div class="${i > 4 ? 'we' : ''}">${E(p[k])}</div>`).join('')}${tot ? `<div class="tt">${fh(ks.reduce((s, k) => s + hours(p[k]), 0))}</div>` : ''}`).join('')}</div>`;
       }
-      return { paper: { w: 297, h: 210, m: 0 }, cls: 'doc land', pages: [`<div class="pad">${html}${v.infos ? `<p class="notes">${O.nl(v.infos)}</p>` : ''}</div>`] };
+      const n = paquets.length;
+      return { paper: { w: 297, h: 210, m: 0 }, cls: 'doc land', pages: paquets.map((lot, i) => `<div class="pad">${titre}${n > 1 ? ` · page ${i + 1}/${n}` : ''}</p>${grille(lot)}${i === n - 1 && v.infos ? `<p class="notes">${O.nl(v.infos)}</p>` : ''}</div>`) };
     },
     docTitle: v => v.titre || 'Planning',
     ex: () => ({ titre: 'Planning de la boutique', pers: [{ nom: 'Inès', lun: '9-13 14-18', mar: '9-13 14-18', mer: 'Repos', jeu: '10-19', ven: '9-13 14-18', sam: '9-18' }, { nom: 'Hugo', lun: 'Repos', mar: '10-18', mer: '9-17', jeu: '9-17', ven: '10-19', sam: '10-19' }, { nom: 'Noa', mer: '14-19', sam: '9-19' }], totaux: 'h' })

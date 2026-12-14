@@ -33,7 +33,7 @@ Points utiles :
 - [Certificat de travail](https://outilys.cloud/certificat-travail/) : Le document à remettre à la fin d’un contrat, avec les mentions du pays.
 - [Solde de tout compte](https://outilys.cloud/solde-tout-compte/) : Inventaire des sommes versées au départ, montant en lettres automatique.
 - [Lettre de démission](https://outilys.cloud/lettre-demission/) : Calcule le préavis en Belgique, en Suisse et au Luxembourg d’après votre ancienneté.
-- [CV](https://outilys.cloud/cv/) : Sept modèles, photo, couleurs au choix, une page ajustée automatiquement.
+- [CV](https://outilys.cloud/cv/) : Sept modèles, photo, couleurs au choix, une page ajustée automatiquement, ou deux si le parcours est long.
 - [Lettre de motivation](https://outilys.cloud/lettre-motivation/) : Emploi, stage ou alternance : un texte de départ solide, entièrement modifiable.
 - [Affiche de recrutement](https://outilys.cloud/affiche-recrutement/) : Une affiche vitrine qui se voit depuis le trottoir.
 - [Demande de congés](https://outilys.cloud/demande-conges/) : Courrier clair à l’employeur, avec dates et cases de réponse.

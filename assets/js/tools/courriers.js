@@ -264,10 +264,10 @@
     ],
     render: v => {
       const [, font, ink, bg] = MENU_STYLES[v.style], s = v.format === 'a5' ? .707 : 1;
-      return { paper: { w: 210 * s, h: 297 * s }, cls: 'poster', pages: [`<div class="pf menu" style="background:${bg};color:${ink};font-size:${13 * s}pt"><div class="frame" style="border-color:${ink}">
-        <div class="resto">${E(v.me_nom)}</div><div class="mtitle" style="font-family:'${font}'">${E(v.titre)}</div><div class="mdate">${v.date ? new Date(v.date + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) : ''}</div>
+      return { paper: { w: 210 * s, h: 297 * s }, cls: 'poster', suite: .6, pages: [`<div data-autofit><div class="pf menu" style="background:${bg};color:${ink};font-size:${13 * s}pt"><div class="frame" data-col style="border-color:${ink}">
+        <div class="resto" data-tete>${E(v.me_nom)}</div><div class="mtitle" data-tete style="font-family:'${font}'">${E(v.titre)}</div><div class="mdate" data-tete>${v.date ? new Date(v.date + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) : ''}</div>
         ${(v.sections || []).filter(x => x.nom || x.plats).map(x => `<div class="msec"><div class="mh" style="font-family:'${font}'">${E(x.nom)}</div>${lines(x.plats).map(p => `<div>${E(p)}</div>`).join('')}</div>`).join('')}
-        <div class="formules">${lines(v.formules).map(p => `<div>${E(p)}</div>`).join('')}</div><div class="mfoot">${E(v.pied)}</div></div></div>`] };
+        <div class="formules">${lines(v.formules).map(p => `<div>${E(p)}</div>`).join('')}</div><div class="mfoot">${E(v.pied)}</div></div></div></div>`] };
     },
     docTitle: v => 'Menu ' + (v.date || ''),
     ex: () => ({ me_nom: 'Le Petit Comptoir', sections: [{ nom: 'Entrées', plats: 'Velouté de potimarron\nŒuf mayonnaise maison' }, { nom: 'Plats', plats: 'Joue de bœuf braisée, purée\nRisotto aux champignons' }, { nom: 'Desserts', plats: 'Tarte fine aux pommes\nMousse au chocolat' }], formules: 'Entrée + plat : 17 €\nEntrée + plat + dessert : 21 €', pied: 'Fait maison · Liste des allergènes sur demande' }),
@@ -296,10 +296,10 @@
       const car = VOITURE(v), don = v.bandeau === 'À donner';
       const spec = car ? [['Année', v.annee], ['Kilométrage', v.km && O.fmt(O.num(v.km), 0) + ' km'], ['Énergie', v.energie], ['Boîte', v.boite], ['Puissance', v.cv && v.cv + ' ch'], ['Contrôle technique', v.ct]].filter(x => x[1])
         : (v.infos || []).filter(x => x.l || x.val).map(x => [x.l, x.val]);
-      return { paper: { w: 297, h: 210 }, cls: 'poster', pages: [`<div class="pf car"><div class="band" style="background:${v.accent}"><div class="huge">${V(v.bandeau, 10)}</div><div class="price">${!don && v.prix ? O.money(O.num(v.prix), v.pays).replace(/[,.]00(?=\D*$)/, '') : ''}${!don && v.debattre ? '<span> à débattre</span>' : ''}</div></div>
-        <div class="ttl">${car ? `${V(v.marque, 8)} <span style="color:${v.accent}">${V(v.modele, 10)}</span>` : V(v.objet, 16)}</div>
-        <div class="cbody">${v.photo ? `<img src="${O.safeImg(v.photo)}" alt="">` : ''}<div class="specs">${spec.map(([a, b]) => `<div class="sp"><span>${E(a)}</span><strong>${E(b)}</strong></div>`).join('')}</div><div class="points">${lines(v.equip).map(x => `<div class="li"><span class="dot" style="background:${v.accent}"></span><span>${E(x)}</span></div>`).join('')}</div></div>
-        <div class="pfoot" style="border-color:${v.accent}"><div class="contact">${V(v.tel, 16)}</div></div></div>`] };
+      return { paper: { w: 297, h: 210 }, cls: 'poster', suite: .6, pages: [`<div data-autofit><div class="pf car"><div class="band" data-tete style="background:${v.accent}"><div class="huge">${V(v.bandeau, 10)}</div><div class="price">${!don && v.prix ? O.money(O.num(v.prix), v.pays).replace(/[,.]00(?=\D*$)/, '') : ''}${!don && v.debattre ? '<span> à débattre</span>' : ''}</div></div>
+        <div class="ttl" data-tete>${car ? `${V(v.marque, 8)} <span style="color:${v.accent}">${V(v.modele, 10)}</span>` : V(v.objet, 16)}</div>
+        <div class="cbody">${v.photo ? `<img data-tete src="${O.safeImg(v.photo)}" alt="">` : ''}<div class="specs" data-col>${spec.map(([a, b]) => `<div class="sp"><span>${E(a)}</span><strong>${E(b)}</strong></div>`).join('')}</div><div class="points" data-col>${lines(v.equip).map(x => `<div class="li"><span class="dot" style="background:${v.accent}"></span><span>${E(x)}</span></div>`).join('')}</div></div>
+        <div class="pfoot" style="border-color:${v.accent}"><div class="contact">${V(v.tel, 16)}</div></div></div></div>`] };
     },
     docTitle: v => `${v.bandeau || 'À vendre'} ${VOITURE(v) ? (v.marque || '') + ' ' + (v.modele || '') : v.objet || ''}`.trim(),
     ex: () => ({ bandeau: 'À vendre', genre: 'voiture', marque: 'Peugeot', modele: '208 Style 1.2', annee: '2020', km: '48500', cv: '100', ct: 'OK, mars 2026', prix: '11900', debattre: true, equip: 'Climatisation\nRadar de recul\nCarPlay\nEntretien suivi, carnet', tel: '06 00 00 00 00' }),

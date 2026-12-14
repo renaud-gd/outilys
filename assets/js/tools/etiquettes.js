@@ -85,7 +85,7 @@
       const items = Array.from({ length: Math.min(n, max) }, (_, i) => {
         const c = v.theme === 'une' ? v.accent : cols[i % cols.length];
         const m = v.usage === 'cahier' ? mats[i % Math.max(1, mats.length)] || '' : '';
-        return `<div class="school ${v.usage}" style="width:${w}mm;height:${h}mm;border-color:${c};font-family:'${v.police}'"><div class="tab" style="background:${c}"></div><div class="sc">${m ? `<div class="m" style="color:${c}">${E(m)}</div>` : ''}<div class="n">${E(v.nom || 'Prénom Nom')}</div>${v.classe && v.usage !== 'stylo' ? `<div class="cl">${E(v.classe)}</div>` : ''}</div></div>`;
+        return `<div class="school ${v.usage}" style="width:${w}mm;height:${h}mm;border-color:${c};font-family:'${v.police}'"><div class="tab" style="background:${c}"></div><div class="sc" data-ajuste><div>${m ? `<div class="m" style="color:${c}">${E(m)}</div>` : ''}<div class="n">${E(v.nom || 'Prénom Nom')}</div>${v.classe && v.usage !== 'stylo' ? `<div class="cl">${E(v.classe)}</div>` : ''}</div></div></div>`;
       });
       return O.grid(Object.assign({ items, traits: v.traits }, box));
     },

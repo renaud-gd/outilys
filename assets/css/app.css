@@ -163,7 +163,7 @@ a.docrow.off:hover{border-color:var(--iris)}
 .cv-centre .photo{margin:0 0 3mm}
 .cv-elegant h2{text-align:center;font-weight:400;border-bottom-width:.25mm}
 .cv-rubriques .rub{display:flex;gap:6mm;border-top:.3mm solid #e4e1ee;padding:4mm 0 1mm}
-.cv-rubriques .rub>h2{width:36mm;flex:none;border:0;margin:0;padding:0}
+.cv-rubriques .rub>h2{width:36mm;flex:none;align-self:flex-start;border:0;margin:0;padding:0}
 .cv-rubriques .rub>div{flex:1;min-width:0}
 
 /* Affiches de recrutement : variantes */
@@ -394,6 +394,11 @@ dialog.cn-fiche[open],dialog.cn-vue[open],dialog.cn-import[open],dialog.cn-fiche
 @media (max-width:640px){.cn-grid{grid-template-columns:1fr}.cn-profils{grid-template-columns:1fr}.cn-row .cn-tag{display:none}}
 .gal .ic{width:28px;height:28px;margin:6px auto}
 .formfoot{display:flex;justify-content:space-between;margin:6px 2px}
+.exbar{display:flex;align-items:center;gap:12px;margin:0 0 14px;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--iris) 10%,var(--card));border:1px solid color-mix(in srgb,var(--iris) 35%,var(--line))}
+.exbar p{margin:0;font-size:13.5px;line-height:1.4;flex:1;min-width:0}
+.ct-vide-btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.btn.exbtn{background:#4B36E3;color:#fff;border-color:#4B36E3;flex:none;white-space:nowrap}.btn.exbtn:hover{background:#3b27cc}
+@media (max-width:420px){.exbar{flex-direction:column;align-items:stretch}}
 .lnk{border:0;background:none;color:var(--iris);cursor:pointer;font-weight:600;padding:4px 0;text-decoration:underline;text-underline-offset:3px}
 .danger{color:#D6336C}
 .autosave{font-size:12.5px;color:var(--mute);text-align:center}
@@ -561,7 +566,7 @@ button.res-row{cursor:pointer}
 .pf .band{color:#fff;padding:14mm 14mm 12mm;text-align:center}
 .pf .huge{font:700 46pt/1.1 'O Serif',serif;text-transform:uppercase}
 .pf .kicker{margin:0 0 2mm;font-size:16pt;font-weight:700;color:#fff}
-.recrut .pbody{flex:1;padding:12mm 16mm;text-align:center}
+.recrut .pbody{flex:1;min-height:0;padding:12mm 16mm;text-align:center}.recrut .hero-img,.recrut .band,.recrut .head,.recrut .pfoot{flex:none}
 .recrut .poste{font:700 34pt/1.2 'O Serif',serif}.fhx{font-size:14pt;color:#6d6988}
 .chipline{margin:6mm 0}.chipline span{display:inline-block;border:.8mm solid;border-radius:30mm;padding:2mm 8mm;font-weight:700;font-size:15pt}
 .recrut .points{text-align:left;font-size:17pt;margin:6mm auto 0;max-width:150mm}
@@ -593,7 +598,7 @@ button.res-row{cursor:pointer}
 .parch{position:absolute;inset:25mm 22mm;text-align:center;line-height:1.5;overflow:hidden}.parch .t{margin-bottom:10mm;line-height:1.3}
 
 /* Étiquettes, cartes */
-.bal{border:.7mm solid;border-radius:3mm;display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden;line-height:1.35;background:#fff}
+.bal{border:.7mm solid;border-radius:3mm;display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden;line-height:1.35;background:#fff;overflow-wrap:anywhere}.bal>div{max-width:100%}
 .bal .n{font-weight:700}.bal .c{font-size:8pt}.bal .stop{font-size:8pt;font-weight:700;color:#d6336c}
 .bal.elegant{font-family:'O Serif',serif;border-radius:0;border-width:.35mm}
 .bal.laiton{background:#d9b45c;border-color:#9a7627;color:#2b1f05;font-family:'O Serif',serif}
@@ -604,7 +609,7 @@ button.res-row{cursor:pointer}
 .bag .bh{color:#fff;font-weight:700;text-align:center;font-size:8.6pt;padding:2.2mm}
 .bag .bb{padding:2.5mm 4mm}.bag .f{margin-bottom:1.6mm;line-height:1.3}.bag .f span{display:block;font-size:6.8pt;text-transform:uppercase;color:#6d6988}.bag .f b{font-size:9.5pt}
 .school{box-sizing:border-box;display:flex;border:.5mm solid;border-radius:3mm;overflow:hidden;line-height:1.3}
-.school .tab{width:5mm;flex:none}.school .sc{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}
+.school .tab{width:5mm;flex:none}.school .sc{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;overflow-wrap:anywhere;overflow:hidden}.school .sc>div{max-width:100%}
 .school .m{font-size:15pt;font-weight:700}.school .n{font-size:13pt}.school .cl{font-size:9pt;color:#6d6988}
 .school.fourniture .n{font-size:11pt}.school.stylo .n{font-size:8.5pt}.school.stylo .tab{width:2.5mm}
 .energies{display:flex;flex-direction:column;gap:12mm;align-items:center}

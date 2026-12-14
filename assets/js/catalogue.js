@@ -155,7 +155,7 @@
       let found = deLEnt.filter(a => (!genre || a.genre === genre) && mots.every(m => plain([a.desc, a.ref, a.rubrique, a.unite, a.ent].join(' ')).includes(m)));
       found.sort((x, y) => tri === 'prix' ? (O.num(y.pu) || 0) - (O.num(x.pu) || 0) : tri === 'rubrique' ? (x.rubrique || '~').localeCompare(y.rubrique || '~', 'fr') || x.desc.localeCompare(y.desc, 'fr') : x.desc.localeCompare(y.desc, 'fr'));
       let rub = null;
-      $('.ct-liste').innerHTML = !all.length ? `<div class="ct-vide"><b>Votre catalogue est vide.</b><p>Ajoutez vos prestations et articles une fois : ils se choisissent ensuite dans la liste « Ajouter depuis mon catalogue » de vos devis et factures. Vous pouvez aussi importer un tableur, ou enregistrer les lignes d’une facture avec « Ajouter ces lignes à mon catalogue ».</p><button type="button" class="btn primary" data-add>+ Ajouter une prestation ou un article</button></div>`
+      $('.ct-liste').innerHTML = !all.length ? `<div class="ct-vide"><b>Votre catalogue est vide.</b><p>Ajoutez vos prestations et articles une fois : ils se choisissent ensuite dans la liste « Ajouter depuis mon catalogue » de vos devis et factures. Vous pouvez aussi importer un tableur, ou enregistrer les lignes d’une facture avec « Ajouter ces lignes à mon catalogue ».</p><div class="ct-vide-btns"><button type="button" class="btn primary" data-add>+ Ajouter une prestation ou un article</button><button type="button" class="btn exbtn" data-exemples>Remplir avec des exemples</button></div><p class="hint">Les exemples sont rangés dans la rubrique « Exemples » : supprimez-les quand vous aurez mis les vôtres.</p></div>`
         : !found.length ? '<p class="hint">Rien ne correspond. Essayez un autre mot.</p>'
           : found.map(a => {
             const sep = tri === 'rubrique' && (a.rubrique || '') !== rub ? `<h3>${E((rub = a.rubrique || '') || 'Sans rubrique')}</h3>` : '';
@@ -179,6 +179,12 @@
       const ds = t.dataset;
       if ('add' in ds) fiche({ genre: genre || 'prestation', ent: ent || K.entreprises()[0] || '' }, redraw);
       else if (ds.voir) fiche(K.all().find(a => a.uid === ds.voir), redraw);
+      else if ('exemples' in ds) {
+        const e0 = ent || K.entreprises()[0] || '', tva = { fr: '20', be: '21', lu: '17' }[O.country()] || '';
+        [['Heure de main-d’œuvre', 'MO-H', 'prestation', 'h', '55'], ['Déplacement', 'DEP', 'frais', 'forfait', '35'], ['Installation complète', 'INST', 'prestation', 'forfait', '320'], ['Câble électrique 2,5 mm²', 'CAB-25', 'article', 'm', '1.80']]
+          .forEach(([desc, ref, g, unite, pu]) => K.save({ desc, ref, genre: g, rubrique: 'Exemples', unite, pu, tva, ent: e0 }));
+        tri = 'rubrique'; redraw(); O.toast('4 exemples ajoutés à votre catalogue.');
+      }
       else if ('f' in ds) { genre = ds.f; redraw(); }
       else if ('tous' in ds) { shown.forEach(a => chosen.add(a.uid)); redraw(); }
       else if ('aucun' in ds) { chosen.clear(); redraw(); }

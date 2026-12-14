@@ -374,6 +374,25 @@
   O.COULEURS = ['#4B36E3', '#0B5FA5', '#0F766E', '#2F7D32', '#B45309', '#B4236C', '#A11D2D', '#1F2937'];
   const tint = hex => '#' + [1, 3, 5].map(i => Math.round(255 - (255 - parseInt(hex.slice(i, i + 2), 16)) * .1).toString(16).padStart(2, '0')).join('');
 
+  /* Étiquette de taille fixe [data-ajuste] : son contenu (premier enfant) rapetisse jusqu'à tenir dedans. */
+  function ajuster(holder) {
+    const vu = new Map();
+    holder.querySelectorAll('[data-ajuste]').forEach(box => {
+      const c = box.firstElementChild; if (!c) return;
+      const cle = box.style.cssText + '|' + box.className + '|' + c.innerHTML;
+      if (vu.has(cle)) { if (vu.get(cle) < 1) c.style.zoom = vu.get(cle); return; }
+      let k = 1;
+      for (let i = 0; i < 14; i++) {
+        const b = box.getBoundingClientRect(), r = c.getBoundingClientRect(), sx = box.offsetHeight ? b.height / box.offsetHeight : 1;
+        const H = box.clientHeight * sx;
+        if (r.height <= H + .5 || k <= .25) break;
+        k = Math.max(.25, k * Math.max(.5, Math.min(.95, H / r.height)));
+        c.style.zoom = k;
+      }
+      vu.set(cle, k);
+    });
+  }
+
   /* Contenu trop haut pour une page fixe : on le réduit juste ce qu’il faut. */
   function autofit(holder) {
     holder.querySelectorAll('[data-autofit]').forEach(el => {
@@ -387,6 +406,61 @@
         el.style.transform = `scale(${k})`; el.style.transformOrigin = '0 0';
         el.dataset.scale = k;
       }
+    });
+  }
+
+  /* Une page qui ne tient qu'en rapetissant trop (r.suite = échelle minimale lisible) continue sur les pages suivantes :
+     chaque colonne [data-col] garde ce qui tient, le reste passe sur une page de suite au même décor, sans l'en-tête [data-tete]. */
+  const poser = (el, k) => {
+    el.style.width = el.style.height = (100 / k) + '%'; el.style.flex = 'none';
+    el.style.transform = `scale(${k})`; el.style.transformOrigin = '0 0'; el.dataset.scale = k;
+  };
+  function suite(holder, p, r) {
+    const minK = r.suite;
+    const couper = (pg, n) => {
+      const el = pg.querySelector('[data-autofit]'); if (!el || n > 8) return;
+      const cols = [...el.querySelectorAll('[data-col]')]; if (!cols.length) return;
+      const er = el.getBoundingClientRect(), k = +el.dataset.scale || 1, fond = el.firstElementChild;
+      const basEl = er.bottom - (fond ? parseFloat(getComputedStyle(fond).paddingBottom) || 0 : 0) * k;
+      const titre = x => /^H[1-6]$/.test(x.tagName) || x.classList.contains('keep');
+      /* Ce qui dépasse de x passe dans une copie vide de x ; un gros bloc à cheval est coupé à l'intérieur. */
+      const scinder = (x, limite, haut, racine) => {
+        const kids = [...x.children].filter(z => !z.hasAttribute('data-tete'));
+        let i = kids.findIndex(z => z.getBoundingClientRect().bottom > limite);
+        if (i < 0) return null;
+        const z = kids[i], zr = z.getBoundingClientRect(), shell = x.cloneNode(false);
+        const seul = racine && kids.slice(0, i).every(titre);
+        if ((z.children.length > 1 || (z.children.length === 1 && z.firstElementChild.children.length > 1)) && zr.top < limite - 12 && (zr.height > haut * .3 || seul)) {
+          const inner = scinder(z, limite, haut, false);
+          if (inner && inner.children.length) { shell.appendChild(inner); kids.slice(i + 1).forEach(y => shell.appendChild(y)); return shell; }
+        }
+        while (i > 0 && titre(kids[i - 1])) i--;
+        if (racine && i === 0) return null;
+        kids.slice(i).forEach(y => shell.appendChild(y));
+        return shell;
+      };
+      const reste = cols.map(c => {
+        const cr = c.getBoundingClientRect(), limite = Math.min(cr.bottom - (parseFloat(getComputedStyle(c).paddingBottom) || 0) * k, basEl) + 1;
+        const sh = scinder(c, limite, limite - cr.top, true);
+        return sh ? [...sh.children] : null;
+      });
+      if (!reste.some(x => x && x.length)) return;
+      const pg2 = newPage(holder, p, r.cls); pg.after(pg2);
+      pg2.style.padding = pg.style.padding;
+      pg2.innerHTML = el.outerHTML;
+      const el2 = pg2.querySelector('[data-autofit]');
+      el2.removeAttribute('style'); poser(el2, k);
+      el2.querySelectorAll('[data-tete]').forEach(x => x.remove());
+      const cols2 = [...el2.querySelectorAll('[data-col]')];
+      cols2.forEach((c, i) => { c.innerHTML = ''; (reste[i] || []).forEach(x => c.appendChild(x)); });
+      pg2.classList.add('suite');
+      couper(pg2, n + 1);
+    };
+    [...holder.children].forEach(pg => {
+      const el = pg.querySelector('[data-autofit]');
+      if (!el || (+el.dataset.scale || 1) >= minK - 1e-3) return;
+      poser(el, minK);
+      couper(pg, 1);
     });
   }
 
@@ -420,8 +494,11 @@
         }
         if (r.paper && r.paper.m) into.style.padding = r.paper.m + 'mm';
         into.innerHTML = h;
+        /* Une affiche trop remplie rapetisse d'un bloc plutôt que de couper son texte. */
+        const racine = into.firstElementChild;
+        if (/\bposter\b/.test(r.cls || '') && racine && !racine.hasAttribute('data-autofit') && !racine.querySelector('[data-autofit]')) racine.setAttribute('data-autofit', '');
       });
-      autofit(holder); typo(holder); return p;
+      ajuster(holder); autofit(holder); if (r.suite) suite(holder, p, r); typo(holder); return p;
     }
     const styled = style && !/\binv\b/.test(r.cls || '');
     const cls = (r.cls || '') + (styled ? ' tpl tpl-' + style.tpl : '');
@@ -836,8 +913,9 @@
       <aside class="panel">
         ${t.countries ? `<div class="paysbar"><label for="paysDoc">Règles du pays pour ce document</label><select id="paysDoc"></select><p class="hint" id="paysHint" hidden></p></div>` : ''}
         <details class="stylebar" id="stylebar" hidden><summary></summary><div class="stylebody"></div></details>
+        ${t.ex ? `<div class="exbar"><p><b>Pour voir le résultat</b>, remplissez tout d’un coup avec un exemple, puis remplacez par vos informations.</p><button type="button" class="btn exbtn" id="bEx">Remplir un exemple</button></div>` : ''}
         <form id="form" autocomplete="on"></form>
-        <div class="formfoot"><button class="lnk" id="bEx">Remplir un exemple</button><button class="lnk danger" id="bClr">Tout effacer</button></div>
+        <div class="formfoot">${t.ex ? '<button class="lnk" id="bEx2">Remplir un exemple</button>' : '<span></span>'}<button class="lnk danger" id="bClr">Tout effacer</button></div>
         <p class="autosave">Enregistré automatiquement dans ce navigateur. Rien n’est envoyé sur un serveur.</p>
       </aside>
       <section class="stage">
@@ -1038,7 +1116,7 @@
     };
     $('#paysDoc') && ($('#paysDoc').onchange = e => setPays(e.target.value));
     O.docPays = t.countries ? setPays : null;
-    $('#bEx').onclick = () => { const ex = typeof t.ex === 'function' ? t.ex(v.pays) : t.ex; v = initial(t, Object.assign({ pays: v.pays }, ex)); Object.assign(v, ex);
+    if ($('#bEx')) $('#bEx').onclick = $('#bEx2').onclick = () => { const ex = typeof t.ex === 'function' ? t.ex(v.pays) : t.ex; v = initial(t, Object.assign({ pays: v.pays }, ex)); Object.assign(v, ex);
       // Vos coordonnées déjà enregistrées restent prioritaires sur l'exemple.
       const mine = S.get('profil', {}); Object.keys(mine).forEach(k => { if (k in v && mine[k]) v[k] = mine[k]; });
       changed(true); };
