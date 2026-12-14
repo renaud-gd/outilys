@@ -25,7 +25,7 @@ Points utiles :
 - [Cartes de rendez-vous](https://outilys.cloud/carte-rendez-vous/) : Coiffure, soins, cabinet : lignes à remplir au stylo, ou rendez-vous déjà inscrit.
 - [Cartes d’adresses à remettre](https://outilys.cloud/cartes-adresses/) : Les coordonnées d’un spécialiste, d’un artisan ou d’un partenaire, à donner à un patient ou un client.
 - [Petites cartes libres](https://outilys.cloud/cartes-a-completer/) : Paiement, petit mot, liste à apporter ou carte blanche : écrivez ce que vous voulez, complétez le reste à la main.
-- [Générateur de QR code](https://outilys.cloud/qr-code/) : Lien, Wi-Fi, contact, e-mail, SMS, appel, WhatsApp, virement, lieu ou événement : un QR code vérifié, à télécharger en PNG, SVG ou PDF.
+- [Générateur de QR code](https://outilys.cloud/qr-code/) : Lien, Wi-Fi, contact, virement, événement… Un QR code vérifié, à vos couleurs, avec logo et cadre, en PNG, SVG ou PDF, seul ou en série.
 
 ## Travail
 

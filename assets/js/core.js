@@ -928,10 +928,10 @@
           <span class="extra" id="extra"></span>
           <span class="count" id="count"></span>
         </div>
-        <div class="viewport" id="vp"><div class="scaler" id="sc"><div class="sheets" id="sheets"></div></div></div>
+        <div class="viewport" id="vp" role="region" aria-label="Aperçu du document"><div class="scaler" id="sc"><div class="sheets" id="sheets"></div></div></div>
       </section>
     </div>
-    <div class="mtabs"><button data-m="form" class="on">Remplir</button><button data-m="view">Aperçu</button><button class="btn primary" id="bPdf2">PDF</button></div>`;
+    <div class="mtabs"><button type="button" data-m="form" class="on" aria-pressed="true">Remplir</button><button type="button" data-m="view" aria-pressed="false">Aperçu</button><button class="btn primary" id="bPdf2">PDF</button></div>`;
 
     const $ = s => root.querySelector(s);
     const form = $('#form'), sheets = $('#sheets'), vp = $('#vp'), sc = $('#sc');
@@ -1193,7 +1193,7 @@
     root.querySelector('.mtabs').addEventListener('click', e => {
       const m = e.target.dataset.m; if (!m) return;
       root.querySelector('.work').classList.toggle('viewing', m === 'view');
-      root.querySelectorAll('.mtabs [data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+      root.querySelectorAll('.mtabs [data-m]').forEach(b => { b.classList.toggle('on', b.dataset.m === m); b.setAttribute('aria-pressed', b.dataset.m === m); });
       if (m === 'view') fit();
     });
     g.addEventListener('resize', fit);

@@ -491,7 +491,7 @@
     d.className = 'pe-sign';
     const saved = O.safeImg(S.get('signature', null)) || null;
     d.innerHTML = `<h2>Votre signature</h2>
-      <div class="seg" role="radiogroup"><button type="button" data-t="draw" aria-checked="true">Dessiner</button><button type="button" data-t="type" aria-checked="false">Taper</button><button type="button" data-t="file" aria-checked="false">Importer</button></div>
+      <div class="seg" role="radiogroup" aria-label="Façon de signer"><button type="button" role="radio" data-t="draw" aria-checked="true">Dessiner</button><button type="button" role="radio" data-t="type" aria-checked="false">Taper</button><button type="button" role="radio" data-t="file" aria-checked="false">Importer</button></div>
       ${saved ? `<button type="button" class="pe-saved" title="Utiliser ma signature mémorisée"><img src="${O.safeImg(saved)}" alt="Signature mémorisée"></button>` : ''}
       <div data-p="draw"><canvas width="900" height="330" aria-label="Signez ici"></canvas><p class="hint">Signez avec la souris ou le doigt.</p></div>
       <div data-p="type" hidden><input type="text" maxlength="60" placeholder="Prénom Nom" aria-label="Votre nom" value="${E((S.get('profil', {}).moi_nom) || '')}"><p class="pe-script"></p></div>
@@ -984,7 +984,7 @@
       <p>${O.esc(d.peIntro || 'Signez, remplissez, corrigez, réorganisez.')} Tout se passe sur votre appareil : <strong>votre fichier n’est envoyé nulle part</strong>.</p>
       <div class="pe-drop" tabindex="0" role="button" aria-label="${images ? 'Choisir des images' : 'Choisir un PDF ou des images'}">${O.icon('editeur-pdf')}<b>${images ? 'Déposez vos images ici' : plusieurs ? 'Déposez vos PDF ici' : 'Déposez un PDF ici'}</b><span>ou touchez pour choisir un fichier (PDF ou images)</span></div>
       ${tache ? '<h2 class="pe-autres">Autres actions sur un PDF</h2>' : ''}<div class="tools">${TASKS.map((k, i) => `<button type="button" class="tool" data-task="${i}" style="--c:#4B36E3"><span class="ico">${O.icon(k.ic)}</span><span><b>${k.t}</b><small>${k.d}</small></span></button>`).join('')}</div>
-      <input type="file" id="peOpen" accept="application/pdf,.pdf,image/*" multiple hidden>
+      <input type="file" id="peOpen" accept="application/pdf,.pdf,image/*" multiple hidden aria-label="Choisir des fichiers PDF ou des images">
       <p class="hint">Les PDF protégés par mot de passe ne sont pas pris en charge. Un nom tapé ou dessiné n’est pas une signature électronique certifiée. Vérifiez toujours le fichier obtenu.</p>
       <p class="hint">Affichage par <a href="${root}vendor/pdfjs/LICENSE">pdf.js</a> (Mozilla, Apache 2.0), écriture par <a href="${root}vendor/pdf-lib/LICENSE.md">pdf-lib</a> (MIT), hébergés par ce site.</p></div>`;
     const input = $('#peOpen', main), drop = $('.pe-drop', main);

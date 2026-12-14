@@ -22,6 +22,10 @@
       <div class="topright"><button class="btn sm findbtn" id="findBtn" type="button" aria-label="Rechercher un outil">${O.icon('_find')}<span>Rechercher</span></button><button class="btn sm primary" id="installBtn" type="button" hidden>Installer</button><label class="sr" for="paysTop">Votre pays</label><select id="paysTop">${O.TOUS.map(c => `<option value="${c}"${c === O.country() ? ' selected' : ''}>${O.PAYS[c].nom}</option>`).join('')}</select>
       <button class="icon" id="themeBtn" type="button" aria-label="Changer de thème" title="Thème clair ou sombre">${O.icon('_theme')}</button></div>`;
     body.prepend(h);
+    /* Accessibilité : lien pour passer directement au contenu, page en cours signalée dans le menu. */
+    const main = document.querySelector('main');
+    if (main) { main.id = main.id || 'contenu'; main.tabIndex = -1; const sk = document.createElement('a'); sk.className = 'skip'; sk.href = '#' + main.id; sk.textContent = 'Aller au contenu'; body.prepend(sk); }
+    h.querySelectorAll('nav a').forEach(a => { if (a.pathname === location.pathname && !a.hash) a.setAttribute('aria-current', 'page'); });
     h.querySelector('#findBtn').onclick = palette;
     h.querySelector('#installBtn').onclick = install;
     showInstall();
@@ -32,6 +36,20 @@
       else if (O.onCountry) O.onCountry(e.target.value);
     };
   }
+  /* Clavier : dans un groupe de choix (boutons radio ou onglets), les flèches passent au choix voisin et le sélectionnent. */
+  document.addEventListener('keydown', e => {
+    if (!/^(ArrowLeft|ArrowRight|ArrowUp|ArrowDown|Home|End)$/.test(e.key)) return;
+    const b = e.target.closest && e.target.closest('[role=radio],[role=tab]'); if (!b) return;
+    const grp = b.closest('[role=radiogroup],[role=tablist]'); if (!grp) return;
+    const all = [...grp.querySelectorAll('[role=radio],[role=tab]')].filter(x => !x.disabled && x.offsetParent !== null), i = all.indexOf(b);
+    if (i < 0) return;
+    e.preventDefault();
+    const j = e.key === 'Home' ? 0 : e.key === 'End' ? all.length - 1 : (i + (/Left|Up/.test(e.key) ? -1 : 1) + all.length) % all.length;
+    const k = all[j], id = x => JSON.stringify(Object.assign({}, x.dataset)), marque = id(k);
+    k.click();
+    /* Le groupe a pu être redessiné : on remet le focus sur le bouton équivalent. */
+    requestAnimationFrame(() => { const n = k.isConnected ? k : [...document.querySelectorAll('[role=radio],[role=tab]')].find(x => id(x) === marque); n && n.focus(); });
+  });
   const plain = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const favs = () => S.get('favoris', []).filter(id => O.map[id]);
 
@@ -166,6 +184,7 @@
       ${favs().length ? `<section class="cat recents"><h2>Mes favoris</h2><div class="tools">${favs().map(id => O.map[id]).filter(Boolean).map(card).join('')}</div></section>` : ''}
       <a class="offic" href="${url('carnet')}">${O.icon('_user')}<span><b>Mon carnet</b><small>Vos identités, vos clients et vos contacts : saisis une fois, repris sur chaque document.</small></span></a>
       <a class="offic" href="${url('catalogue')}">${O.icon('_tag')}<span><b>Mon catalogue</b><small>Vos prestations et articles avec leurs prix : choisis en un clic sur vos devis et factures.</small></span></a>
+      <a class="offic" href="${url('qr-code')}">${O.icon('qr-code')}<span><b>Générateur de QR code</b><small>Site, Wi-Fi, contact, virement… à vos couleurs, avec logo et cadre « Scannez-moi », vérifié avant téléchargement. En série depuis un tableur.</small></span></a>
       <a class="offic" href="${url('editeur-pdf')}">${O.icon('editeur-pdf')}<span><b>Modifier ou convertir un PDF</b><small>Corriger un texte, signer, réorganiser les pages, passer en Word ou en Markdown : le fichier reste sur votre appareil.</small></span></a>
       <ul class="aide-liens pdf-rapides" aria-label="Outils PDF">${[['compresser-pdf', 'Compresser'], ['fusionner-pdf', 'Fusionner'], ['diviser-pdf', 'Extraire des pages'], ['signer-pdf', 'Signer'], ['remplir-pdf', 'Remplir'], ['pdf-en-word', 'PDF en Word'], ['jpg-en-pdf', 'JPG en PDF'], ['pdf-en-jpg', 'PDF en JPG']].map(([id, n]) => `<li><a href="${url(id)}">${n}</a></li>`).join('')}</ul>
       ${recents.length ? `<section class="cat recents"><h2>Repris récemment</h2><div class="tools">${recents.map(card).join('')}</div></section>` : ''}
@@ -260,6 +279,7 @@
       out.profil = p;
     }
     if (Array.isArray(d.articles)) out.articles = d.articles.map(O.copy).map(O.catalogue.propre).filter(Boolean).slice(0, 5000);
+    if (O.qrcodes) { if (Array.isArray(d.qrcodes)) out.qrcodes = O.qrcodes.propreListe(d.qrcodes); if (d.qrcode && typeof d.qrcode === 'object') out.qrcode = O.qrcodes.propre(d.qrcode); }
     if (d.style && typeof d.style === 'object') { const s = {}; if (O.STYLES.some(x => x[0] === d.style.tpl)) s.tpl = d.style.tpl; const a = O.safeColor(d.style.acc); if (a) s.acc = a; out.style = s; }
     if (O.PAYS[d.pays]) out.pays = d.pays;
     if (['auto', 'a4', 'letter'].includes(d.papier)) out.papier = d.papier;
@@ -287,13 +307,14 @@
     const j = JSON.parse(txt);
     if (j.app !== 'outilys' || !j.data) throw 0;
     const data = verifier(j.data), n = (data.docs || []).length, c = (data.carnet || []).length;
-    const quoi = [n ? `${n} document${n > 1 ? 's' : ''}` : '', c ? `${c} fiche${c > 1 ? 's' : ''} du carnet` : '', (data.articles || []).length ? `${data.articles.length} élément${data.articles.length > 1 ? 's' : ''} du catalogue` : ''].filter(Boolean).join(', ') || 'réglages seulement';
+    const quoi = [n ? `${n} document${n > 1 ? 's' : ''}` : '', c ? `${c} fiche${c > 1 ? 's' : ''} du carnet` : '', (data.articles || []).length ? `${data.articles.length} élément${data.articles.length > 1 ? 's' : ''} du catalogue` : '', (data.qrcodes || []).length ? `${data.qrcodes.length} QR code${data.qrcodes.length > 1 ? 's' : ''}` : ''].filter(Boolean).join(', ') || 'réglages seulement';
     if (!confirm(`Restaurer cette sauvegarde (${quoi}) ?\n\nElle s’ajoute à ce qui est déjà ici : un document ou une fiche présents des deux côtés sont remplacés par la version de la sauvegarde.`)) return;
     /* Fusion : rien de ce qui a été créé depuis la sauvegarde n'est perdu. */
     if (data.docs) { const ids = new Set(data.docs.map(d => d.id)); data.docs = data.docs.concat(O.history().filter(d => !ids.has(d.id))).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 1500); }
     if (data.carnet) { const ids = new Set(data.carnet.map(e => e.uid)), moi = new Set(data.carnet.filter(e => e.moi).map(e => e.type)); data.carnet = data.carnet.concat(O.carnet.all().filter(e => !ids.has(e.uid) && !(e.moi && moi.has(e.type)))); }
     if (data.profil) data.profil = Object.assign(S.get('profil', {}), data.profil);
     if (data.articles) data.articles = O.catalogue.fusion(data.articles);
+    if (data.qrcodes) data.qrcodes = O.qrcodes.fusion(data.qrcodes);
     let ok = true;
     Object.entries(data).forEach(([k, v]) => { ok = S.set(k, v) && ok; });
     done && done(); O.toast(ok ? 'Sauvegarde restaurée.' : 'Restauration incomplète : le stockage du navigateur est plein.');
@@ -532,10 +553,10 @@
       main.innerHTML = `<div class="wrap page-text sv-page">
         <h1>Sauvegarde</h1>
         <p>Vos documents, vos profils et votre carnet sont enregistrés uniquement dans ce navigateur. Si vous le videz ou changez d’appareil, seule une sauvegarde permet de les retrouver.</p>
-        <div class="sv-etat${alerte ? ' alerte' : ''}"><p><b>Dans ce navigateur :</b> ${n(docs.length, 'document', 'documents')} · ${n(contacts, 'contact', 'contacts')} · ${n(profils, 'profil', 'profils')}</p>
+        <div class="sv-etat${alerte ? ' alerte' : ''}"><p><b>Dans ce navigateur :</b> ${n(docs.length, 'document', 'documents')} · ${n(contacts, 'contact', 'contacts')} · ${n(profils, 'profil', 'profils')}${S.get('qrcodes', []).length ? ' · ' + n(S.get('qrcodes', []).length, 'QR code', 'QR codes') : ''}</p>
           <p>${sauve ? `Dernière sauvegarde le ${O.date(sauve)}${jours > 30 ? ` : il y a ${jours} jours, pensez à en refaire une.` : '.'}` : 'Aucune sauvegarde faite pour l’instant.'}</p></div>
         <section class="sv-bloc"><h2>Tout sauvegarder</h2>
-          <p>Un seul fichier avec tout : documents, profils, carnet, catalogue et réglages. Gardez-le en lieu sûr (clé USB, disque, cloud).</p>
+          <p>Un seul fichier avec tout : documents, profils, carnet, catalogue, QR codes et réglages. Gardez-le en lieu sûr (clé USB, disque, cloud).</p>
           <p class="actions"><button type="button" class="btn primary" id="svTout">Télécharger ma sauvegarde complète</button></p></section>
         <section class="sv-bloc"><h2>Tout restaurer</h2>
           <p>Choisissez un fichier de sauvegarde Outilys, complète ou du carnet seul. Rien n’est effacé : son contenu s’ajoute à ce qui est déjà ici.</p>

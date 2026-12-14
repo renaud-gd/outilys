@@ -155,6 +155,8 @@
   O.qrMax = ecl => capacite(40, ECC[ecl] ? ecl : 'M') - 3;
 
   /* Dessin en SVG. opts : fond (couleur ou 'none'), marge (en modules, 4 par défaut), forme : 'carre', 'rond', 'arrondi'. */
+  /* Centres des motifs d'alignement, d'après la taille de la matrice. */
+  O.qrAlign = n => alignements((n - 17) / 4);
   O.qrSvg = (M, color, opts) => {
     opts = opts || {};
     const n = M.length, q = opts.marge == null ? 4 : opts.marge, fond = opts.fond || '#fff', forme = opts.forme || 'carre';
