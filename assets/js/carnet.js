@@ -382,8 +382,8 @@
     const d = dialog('cn-import', 'Importer des contacts', `${head('Importer des contacts')}<div class="cn-body">
       <p><b>1.</b> Téléchargez le modèle, remplissez-le dans Excel, Numbers ou LibreOffice (une ligne par contact), puis enregistrez-le au format CSV.</p>
       <p class="cn-actions"><button type="button" class="btn sm" data-tpl>Télécharger le modèle CSV</button></p>
-      <p><b>2.</b> Choisissez votre fichier. Un export d’Outlook ou de Google Contacts, ou des fiches de téléphone (.vcf), conviennent aussi.</p>
-      <p class="cn-actions"><label class="btn primary">Choisir un fichier<input type="file" accept=".csv,.txt,.tsv,.vcf,text/csv,text/vcard" hidden></label></p>
+      <p><b>2.</b> Choisissez votre fichier. Un export d’Outlook ou de Google Contacts, des fiches de téléphone (.vcf) ou une sauvegarde Outilys (.json) conviennent aussi.</p>
+      <p class="cn-actions"><label class="btn primary">Choisir un fichier<input type="file" accept=".csv,.txt,.tsv,.vcf,.json,text/csv,text/vcard,application/json" hidden></label></p>
       <div class="cn-apercu" aria-live="polite"></div></div>`);
     const out = d.querySelector('.cn-apercu');
     let lu = null;
@@ -391,6 +391,8 @@
     d.querySelector('input[type=file]').onchange = async ev => {
       const f = ev.target.files[0]; ev.target.value = '';
       if (!f) return;
+      /* Une sauvegarde Outilys : reprise complète (profils, logos et toutes les fiches). */
+      if (/\.json$/i.test(f.name) || f.type === 'application/json') { d.close(); return O.restaurer(f, refresh); }
       if (f.size > 4e6) return out.innerHTML = '<p class="cn-err">Ce fichier est trop gros (4 Mo au plus).</p>';
       const text = decode(await f.arrayBuffer());
       lu = /^\s*BEGIN:VCARD/i.test(text) ? C.fromVCF(text) : C.fromCSV(text);
@@ -437,7 +439,7 @@
       <div class="cn-filtres" role="group" aria-label="Filtrer par catégorie"></div>
       <div class="cn-barre" hidden></div>
       <div class="cn-liste"></div>
-      <p class="cn-actions cn-export"><span class="hint">Exporter :</span><button type="button" class="lnk" data-export="csv">tableur (CSV)</button><button type="button" class="lnk" data-export="vcf">téléphone (vCard)</button><a class="lnk" href="${document.body.dataset.root}mes-documents/">sauvegarder toutes mes données</a></p></div>`;
+      <p class="cn-actions cn-export"><span class="hint">Exporter :</span><button type="button" class="lnk" data-export="json">tout le carnet (sauvegarde, réimportable)</button><button type="button" class="lnk" data-export="csv">tableur (CSV)</button><button type="button" class="lnk" data-export="vcf">téléphone (vCard)</button><a class="lnk" href="${document.body.dataset.root}sauvegarde/">sauvegarder toutes mes données</a></p></div>`;
     const $ = s => main.querySelector(s);
     const draw = () => {
       const contacts = C.contacts(), cats = C.cats();
@@ -475,6 +477,7 @@
       else if (d.rmp) { if (confirm('Effacer ce profil ? Il ne sera plus repris sur vos documents.')) { C.remove(d.rmp); draw(); } }
       else if (d.voir) view(C.get(d.voir), draw);
       else if (d.f) { filtre = d.f; draw(); }
+      else if (d.export === 'json') O.telechargerCarnet();
       else if (d.export) { const list = C.contacts().sort(byName); O.download(d.export === 'csv' ? C.toCSV(list) : C.toVCF(list), 'mes-contacts-' + O.today() + '.' + d.export); }
       else if (d.bulk === 'cartes') prepare('cartes-adresses', choisis());
       else if (d.bulk === 'csv') O.download(C.toCSV(choisis()), 'mes-contacts-' + O.today() + '.csv');

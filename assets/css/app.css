@@ -540,7 +540,7 @@ button.res-row{cursor:pointer}
 .cv h2{font-size:10pt;text-transform:uppercase;border-bottom:.5mm solid;padding-bottom:1mm;margin:5mm 0 2.5mm}
 .cv-nom{font:700 22pt/1.2 'O Serif',serif}
 .cv-titre{font-size:11.5pt;color:#6d6988;margin-bottom:3mm}
-.cv-colonne{display:flex}
+.cv-colonne{display:flex}.cv-colonne .cv-side{order:-1}
 .cv-side{width:68mm;background:#f4f2fb;padding:12mm 8mm;overflow-wrap:break-word}
 .cv-main{flex:1;padding:12mm 10mm;min-width:0}
 .photo{width:36mm;height:36mm;border-radius:50%;object-fit:cover;display:block;margin-bottom:3mm}
@@ -801,3 +801,12 @@ body.pe-open .aide{display:none}
   .swatches button{width:34px;height:34px}
   .fav{min-width:40px;min-height:40px}
 }
+
+/* Page Sauvegarde */
+.sv-etat{border:1px solid var(--line);border-radius:var(--r);background:var(--card);padding:12px 16px;margin:14px 0}.sv-etat p{margin:4px 0}
+.sv-etat.alerte,.doc-sauve.alerte{border-color:#d97706;background:color-mix(in srgb,#d97706 10%,var(--card))}
+.sv-bloc{border:1px solid var(--line);border-radius:var(--r);background:var(--card);padding:14px 18px;margin:14px 0}.sv-bloc h2{margin:0 0 6px;font-size:19px}.sv-bloc p{margin:6px 0}
+.sv-bloc .actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.sv-ligne{padding:10px 0;border-top:1px solid var(--line)}.sv-ligne:first-of-type{border-top:0}
+.sv-danger summary{cursor:pointer;font-weight:700;color:#b42318}
+.doc-sauve{border:1px solid var(--line);border-radius:var(--r);padding:10px 14px;margin:14px 0}

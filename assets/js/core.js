@@ -593,9 +593,15 @@
     setTimeout(() => window.print(), 80);
   };
 
-  /* Export Word : structure simplifiée, lisible par Word, Pages et LibreOffice. */
-  O.wordBlob = (holder, paper) => {
+  /* Export Word (.docx) : le document est simplifié (tableaux, paragraphes), puis converti par O.docx. */
+  O.wordBlob = (holder, paper, titre) => {
     const tmp = holder.cloneNode(true);
+    /* Le QR code de paiement devient une image (les autres dessins décoratifs sont retirés). */
+    tmp.querySelectorAll('svg.qr').forEach(sv => {
+      const im = document.createElement('img');
+      im.src = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(new XMLSerializer().serializeToString(sv))));
+      sv.replaceWith(im);
+    });
     const table = (cls, width) => { const t = document.createElement('table'); t.className = cls; t.setAttribute('width', width || '100%'); return t; };
     tmp.querySelectorAll('.foot .pn, svg, .qcm-pn').forEach(e => e.remove());
     tmp.querySelectorAll('.calque').forEach(e => e.remove());
@@ -633,7 +639,7 @@
     });
     tmp.querySelectorAll('.cols').forEach(c => {
       const t = table('cols'), tr = t.insertRow();
-      [...c.children].forEach(k => { const td = tr.insertCell(); td.setAttribute('valign', 'top'); td.setAttribute('width', Math.round(100 / c.children.length) + '%'); td.innerHTML = k.innerHTML; td.className = k.className; });
+      [...c.children].forEach(k => { const td = tr.insertCell(); td.setAttribute('valign', 'top'); td.setAttribute('width', Math.round(100 / c.children.length) + '%'); if (k.tagName === 'TABLE') td.appendChild(k.cloneNode(true)); else { td.innerHTML = k.innerHTML; td.className = k.className; } });
       c.replaceWith(t);
     });
     const feet = tmp.querySelectorAll('.foot');
@@ -642,9 +648,7 @@
       const flux = pg.querySelector(':scope>.body');
       return flux ? [...flux.children].map(x => x.classList.contains('blk') ? x.innerHTML : x.outerHTML).join('\n') + [...pg.querySelectorAll(':scope>.foot')].map(f => '<div class="pied">' + f.innerHTML + '</div>').join('') : pg.innerHTML;
     }).join('<br style="page-break-before:always">');
-    const css = 'body{font-family:Calibri,Arial,sans-serif;font-size:11pt;line-height:1.4}h1{font-size:18pt;text-align:center}h2{font-size:12pt}p{margin:0 0 8pt}table{border-collapse:collapse}td,th{padding:3pt 5pt;vertical-align:top}table.lines th{background:#eeecfa;text-align:left}table.lines td,table.lines th{border:1px solid #c9c5dc}table.tot{margin-left:auto}tr.strong td{font-weight:bold;border-top:1px solid #000}.doctitle{font-size:20pt;font-weight:bold}.docid{text-align:right}.lab{font-weight:bold;text-transform:uppercase;font-size:9pt}.pied,.small{font-size:8.5pt;color:#555}.pied{text-align:center;margin-top:14pt}.r{text-align:right}.c{text-align:center}';
-    const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><meta name="generator" content="Outilys — outilys.cloud"><!--[if gte mso 9]><xml><o:DocumentProperties><o:Description>Créé avec Outilys — https://outilys.cloud</o:Description><o:Company>Créé avec Outilys (outilys.cloud)</o:Company></o:DocumentProperties></xml><![endif]--><style>@page{size:${paper ? paper.w / 10 : 21}cm ${paper ? paper.h / 10 : 29.7}cm;margin:2cm}${css}</style></head><body>${body}</body></html>`;
-    return new Blob(['﻿', html], { type: 'application/msword' });
+    return O.docx(body, paper, titre);
   };
 
   O.toast = msg => {
@@ -797,8 +801,10 @@
   O.compose = compose;
   O.initial = initial;
   O.docPdf = d => compose(...saved(d), false, (h, paper) => O.pdf([...h.children], paper));
-  O.docWord = d => compose(...saved(d), true, (h, paper) => O.wordBlob(h, paper));
-  O.toolWord = (t, v) => compose(t, v, true, (h, paper) => O.wordBlob(h, paper));
+  const titreDoc = (t, v) => { try { return (t.docTitle && t.docTitle(v)) || t.title; } catch (e) { return t.title; } };
+  /* Un outil peut fournir sa propre version Word (wordHtml), par exemple le CV en une seule colonne. */
+  O.toolWord = (t, v) => t.wordHtml ? O.docx(t.wordHtml(v), O.sheet(v.pays), titreDoc(t, v)) : compose(t, v, true, (h, paper) => O.wordBlob(h, paper, titreDoc(t, v)));
+  O.docWord = d => O.toolWord(...saved(d));
 
   /* ---------- Page d'un outil ---------- */
   O.mountTool = (t, root) => {
@@ -823,7 +829,7 @@
           <button class="btn primary" id="bPdf">Télécharger le PDF</button>
           <button class="btn" id="bPrint">Imprimer</button>
           <button class="btn" id="bShare" hidden>Partager</button>
-          ${t.word ? '<button class="btn" id="bWord">Word</button>' : ''}
+          ${t.word ? '<button class="btn" id="bWord">Word (.docx)</button>' : ''}
           ${t.save === false ? '' : '<button class="btn" id="bSave">Garder dans Mes documents</button>'}
           <span class="extra" id="extra"></span>
           <span class="count" id="count"></span>
@@ -1083,7 +1089,7 @@
       };
       $('#extra').appendChild(b);
     }
-    $('#bWord') && ($('#bWord').onclick = async () => { clearTimeout(timer); archive(); persist(); await draw(); O.download(await O.toolWord(t, v), fileName() + '.doc'); });
+    $('#bWord') && ($('#bWord').onclick = async () => { clearTimeout(timer); archive(); persist(); await draw(); O.download(await O.toolWord(t, v), fileName() + '.docx'); });
     $('#bSave') && ($('#bSave').onclick = () => { O.saveDoc(t, v); persist(); O.toast('Gardé dans « Mes documents ».'); });
     if (t.tools) t.tools.forEach(x => {
       const b = document.createElement('button'); b.className = 'btn'; b.textContent = x.label;

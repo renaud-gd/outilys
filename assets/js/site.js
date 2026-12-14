@@ -18,7 +18,7 @@
   function header() {
     const h = document.createElement('header');
     h.className = 'top';
-    h.innerHTML = `${logo()}<nav><a href="${url('')}#outils">Outils</a><a href="${url('editeur-pdf')}">PDF</a><a href="${url('mes-documents')}">Mes documents</a><a href="${url('carnet')}">Mon carnet</a><a href="${url('sources')}">Sources</a></nav>
+    h.innerHTML = `${logo()}<nav><a href="${url('')}#outils">Outils</a><a href="${url('editeur-pdf')}">PDF</a><a href="${url('mes-documents')}">Mes documents</a><a href="${url('carnet')}">Mon carnet</a><a href="${url('sauvegarde')}">Sauvegarde</a><a href="${url('sources')}">Sources</a></nav>
       <div class="topright"><button class="btn sm findbtn" id="findBtn" type="button" aria-label="Rechercher un outil">${O.icon('_find')}<span>Rechercher</span></button><button class="btn sm primary" id="installBtn" type="button" hidden>Installer</button><label class="sr" for="paysTop">Votre pays</label><select id="paysTop">${O.TOUS.map(c => `<option value="${c}"${c === O.country() ? ' selected' : ''}>${O.PAYS[c].nom}</option>`).join('')}</select>
       <button class="icon" id="themeBtn" type="button" aria-label="Changer de thème" title="Thème clair ou sombre">${O.icon('_theme')}</button></div>`;
     body.prepend(h);
@@ -228,6 +228,93 @@
     }
   }
 
+  /* Une sauvegarde peut avoir été modifiée ou venir de quelqu'un d'autre : on ne reprend que ce qui est attendu, vérifié champ par champ. */
+  const ID = /^[\w-]{1,40}$/, DATE = /^\d{4}-\d{2}-\d{2}/;
+  const txt = (x, n) => typeof x === 'string' ? x.slice(0, n || 2000) : typeof x === 'number' ? String(x) : '';
+  const fiche = e => {
+    const c = O.copy(e), out = { uid: ID.test(c.uid) ? c.uid : Date.now().toString(36) + Math.random().toString(36).slice(2, 7), type: c.type === 'pro' ? 'pro' : 'part' };
+    ['civ', 'nom', 'contact', 'fonction', 'naiss', 'lieu', 'adr', 'cpville', 'pays', 'tel', 'email', 'piece', 'forme', 'id', 'tva', 'iban', 'bic', 'web', 'rdv', 'info', 'notes', 'cat'].forEach(k => { if (c[k] != null && c[k] !== '') out[k] = txt(c[k]); });
+    if (out.civ && !['Madame', 'Monsieur'].includes(out.civ)) delete out.civ;
+    if (c.moi) out.moi = true;
+    if (isFinite(c.used)) out.used = +c.used;
+    const logo = O.safeImg(c.logo); if (logo) out.logo = logo;
+    return out.nom ? out : null;
+  };
+  const verifier = data => {
+    const d = O.copy(data), out = {};
+    if (Array.isArray(d.docs)) out.docs = d.docs.map(O.copy).filter(x => ID.test(x.id) && O.map[x.tool] && x.values && typeof x.values === 'object').slice(0, 1500).map(x => {
+      const y = { id: x.id, tool: x.tool, title: txt(x.title, 300) || O.map[x.tool].title, date: DATE.test(x.date) ? txt(x.date, 40) : new Date().toISOString(), values: Object.assign(O.clean(O.map[x.tool], x.values), { _id: x.id }) };
+      if (typeof x.total === 'string') y.total = txt(x.total, 60);
+      if (isFinite(x.amount) && x.amount !== null) y.amount = +x.amount;
+      if ((O.ETATS[x.tool] || []).some(s => s[0] === x.status)) y.status = x.status;
+      ['note', 'nom'].forEach(k => { if (typeof x[k] === 'string') y[k] = txt(x[k], k === 'nom' ? 90 : 2000); });
+      ['rappel', 'statusDate'].forEach(k => { if (/^\d{4}-\d{2}-\d{2}$/.test(x[k])) y[k] = x[k]; });
+      if (x.tu) y.tu = true;
+      if (y.values.from && !ID.test(y.values.from)) delete y.values.from;
+      return y;
+    });
+    if (Array.isArray(d.carnet)) out.carnet = d.carnet.map(fiche).filter(Boolean);
+    if (d.profil && typeof d.profil === 'object') {
+      const p = {}; Object.entries(O.copy(d.profil)).forEach(([k, x]) => { if (/^(me|moi)_[a-z]+$/.test(k)) p[k] = /logo$/.test(k) ? O.safeImg(x) : txt(x); });
+      out.profil = p;
+    }
+    if (Array.isArray(d.articles)) out.articles = d.articles.map(O.copy).map(a => ({ desc: txt(a.desc, 500), unite: txt(a.unite, 30), pu: txt(a.pu, 30), tva: txt(a.tva, 10) })).filter(a => a.desc);
+    if (d.style && typeof d.style === 'object') { const s = {}; if (O.STYLES.some(x => x[0] === d.style.tpl)) s.tpl = d.style.tpl; const a = O.safeColor(d.style.acc); if (a) s.acc = a; out.style = s; }
+    if (O.PAYS[d.pays]) out.pays = d.pays;
+    if (['auto', 'a4', 'letter'].includes(d.papier)) out.papier = d.papier;
+    if (['dark', 'light'].includes(d.theme)) out.theme = d.theme;
+    ['favoris', 'recents'].forEach(k => { if (Array.isArray(d[k])) out[k] = d[k].filter(id => O.map[id]); });
+    if (typeof d.signature === 'string' && O.safeImg(d.signature)) out.signature = d.signature;
+    Object.keys(d).forEach(k => {
+      const m = k.match(/^(draft|num|calc):(.+)$/);
+      if (!m) return;
+      if (m[1] === 'num' && O.map[m[2]] && typeof d[k] === 'string' && !/[<>"`]/.test(d[k])) out[k] = d[k].slice(0, 60);
+      if (m[1] === 'draft' && O.map[m[2]] && d[k] && typeof d[k] === 'object') out[k] = O.clean(O.map[m[2]], d[k]);
+      if (m[1] === 'calc' && d[k] && typeof d[k] === 'object') out[k] = JSON.parse(JSON.stringify(d[k]), (kk, y) => /^(__proto__|constructor|prototype)$/.test(kk) ? undefined : typeof y === 'string' ? y.replace(/[<>"`]/g, '').slice(0, 200) : y);
+    });
+    return out;
+  };
+  O.verifierSauvegarde = verifier;
+
+  /* keys : seulement ces données (ex. le carnet seul) ; sinon tout. */
+  const sauvegarde = keys => { const data = {}; (keys || S.keys()).forEach(k => { const v = S.get(k); if (v != null) data[k] = v; }); return JSON.stringify({ app: 'outilys', date: new Date().toISOString(), data }); };
+  O.sauvegarde = sauvegarde;
+  O.telechargerSauvegarde = () => { O.download(new Blob([sauvegarde()], { type: 'application/json' }), 'outilys-sauvegarde-' + O.today() + '.json'); S.set('sauvegarde', O.today()); };
+  O.telechargerCarnet = () => O.download(new Blob([sauvegarde(['carnet', 'profil'])], { type: 'application/json' }), 'outilys-carnet-' + O.today() + '.json');
+  /* Restaure un fichier de sauvegarde (complète, ou du carnet seul), après confirmation. Rien n'est effacé : tout s'ajoute. */
+  O.restaurer = (file, done) => file.text().then(txt => {
+    const j = JSON.parse(txt);
+    if (j.app !== 'outilys' || !j.data) throw 0;
+    const data = verifier(j.data), n = (data.docs || []).length, c = (data.carnet || []).length;
+    const quoi = [n ? `${n} document${n > 1 ? 's' : ''}` : '', c ? `${c} fiche${c > 1 ? 's' : ''} du carnet` : ''].filter(Boolean).join(', ') || 'réglages seulement';
+    if (!confirm(`Restaurer cette sauvegarde (${quoi}) ?\n\nElle s’ajoute à ce qui est déjà ici : un document ou une fiche présents des deux côtés sont remplacés par la version de la sauvegarde.`)) return;
+    /* Fusion : rien de ce qui a été créé depuis la sauvegarde n'est perdu. */
+    if (data.docs) { const ids = new Set(data.docs.map(d => d.id)); data.docs = data.docs.concat(O.history().filter(d => !ids.has(d.id))).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 1500); }
+    if (data.carnet) { const ids = new Set(data.carnet.map(e => e.uid)), moi = new Set(data.carnet.filter(e => e.moi).map(e => e.type)); data.carnet = data.carnet.concat(O.carnet.all().filter(e => !ids.has(e.uid) && !(e.moi && moi.has(e.type)))); }
+    if (data.profil) data.profil = Object.assign(S.get('profil', {}), data.profil);
+    let ok = true;
+    Object.entries(data).forEach(([k, v]) => { ok = S.set(k, v) && ok; });
+    done && done(); O.toast(ok ? 'Sauvegarde restaurée.' : 'Restauration incomplète : le stockage du navigateur est plein.');
+  }).catch(() => O.toast('Ce fichier n’est pas une sauvegarde Outilys.'));
+  /* Tous les documents en fichiers (PDF, Word ou les deux), rangés par type. */
+  O.fichiersDocs = async (list, fmt, progres) => {
+    const files = [], seen = {}; let ko = 0;
+    for (let i = 0; i < list.length; i++) {
+      const d = list[i];
+      progres && progres(i + 1, list.length);
+      try {
+        let name = O.map[d.tool].title.replace(/[\/\\:]/g, '-') + '/' + O.nomFichier(O.map[d.tool], (d.nom || d.title).trim());
+        seen[name] = (seen[name] || 0) + 1;
+        if (seen[name] > 1) name += '-' + seen[name];
+        /* Affiches, cartes et planches n'existent qu'en PDF. */
+        const word = fmt !== 'pdf' && O.map[d.tool].word;
+        if (fmt !== 'doc' || !word) files.push([name + '.pdf', new Uint8Array(await (await O.docPdf(d)).arrayBuffer())]);
+        if (word) files.push([name + '.docx', new Uint8Array(await (await O.docWord(d)).arrayBuffer())]);
+      } catch (e) { console.error(e); ko++; }
+    }
+    return { files, ko };
+  };
+
   function documents(main) {
     /* Une seule page pour tous : chaque bloc n'apparaît que s'il a quelque chose à montrer. */
     const FAMILLES = [['ventes', 'Devis & factures'], ['courriers', 'Courriers & démarches'], ['travail', 'Travail'], ['logement', 'Logement'], ['impressions', 'Cartes & affiches'], ['divers', 'École & autres']];
@@ -274,7 +361,7 @@
         <div class="doc-a">${pret ? `<button type="button" class="btn sm suite" data-suite="${E(d.id)}" data-to="${suites[0][0]}">${suites[0][1]}</button>` : ''}${bouton('pdf', 'PDF', 'btn sm')}${bouton('open', 'Ouvrir', 'btn sm')}
           <details class="doc-menu"><summary class="btn sm" aria-label="Autres actions pour ${E(nom(d))}">•••</summary><div>
             ${suites.map(([to, l]) => `<button type="button" data-suite="${E(d.id)}" data-to="${to}">${l}</button>`).join('')}
-            ${t.word ? bouton('word', 'Télécharger en Word') : ''}${bouton('dup', 'Dupliquer')}${bouton('info', 'Nom, note et rappel…')}${bouton('rm', 'Supprimer', 'danger')}
+            ${t.word ? bouton('word', 'Télécharger en Word (.docx)') : ''}${bouton('dup', 'Dupliquer')}${bouton('info', 'Nom, note et rappel…')}${bouton('rm', 'Supprimer', 'danger')}
           </div></details></div></article>`;
     };
 
@@ -333,79 +420,15 @@
         <div class="doc-barre" id="dbarre"></div>
         <div id="dlist" class="doc-list"></div>
         ${articles.length ? `<details class="doc-plus"><summary>Mes articles et prestations (${articles.length})</summary><div class="doclist">${articles.map((a, i) => `<div class="docrow"><span class="ico">${O.icon('_tag')}</span><div><b>${E(a.desc)}</b><small>${E(a.pu)} HT${a.unite ? ' / ' + E(a.unite) : ''}</small></div><button class="del" data-rma="${i}" aria-label="Supprimer">×</button></div>`).join('')}</div></details>` : ''}
-        <details class="doc-plus"><summary>Sauvegarde de mes données <small>${sauve ? 'dernière le ' + O.date(sauve) : 'jamais faite'}</small></summary>
-          <p>Si vous videz le navigateur ou changez d’appareil, seule une sauvegarde permet de tout retrouver : documents, profils et carnet.</p>
-          <div class="actions"><button class="btn" id="exp">Sauvegarder</button><label class="btn">Restaurer<input type="file" id="imp" accept="application/json,.json" hidden></label><button class="btn danger" id="wipe">Tout effacer</button></div></details>
+        <p class="doc-sauve${!sauve && docs.length ? ' alerte' : ''}">${sauve ? 'Dernière sauvegarde le ' + O.date(sauve) + '.' : docs.length ? 'Aucune sauvegarde faite : si le navigateur est vidé, ces documents seront perdus.' : ''} <a href="${url('sauvegarde')}">Sauvegarder ou restaurer mes données</a></p>
         <p>Vos coordonnées et vos contacts sont dans <a href="${url('carnet')}">Mon carnet</a>.</p></div>`;
       drawList();
     };
 
-    /* Une sauvegarde peut avoir été modifiée ou venir de quelqu'un d'autre : on ne reprend que ce qui est attendu, vérifié champ par champ. */
-    const ID = /^[\w-]{1,40}$/, DATE = /^\d{4}-\d{2}-\d{2}/;
-    const txt = (x, n) => typeof x === 'string' ? x.slice(0, n || 2000) : typeof x === 'number' ? String(x) : '';
-    const fiche = e => {
-      const c = O.copy(e), out = { uid: ID.test(c.uid) ? c.uid : Date.now().toString(36) + Math.random().toString(36).slice(2, 7), type: c.type === 'pro' ? 'pro' : 'part' };
-      ['civ', 'nom', 'contact', 'fonction', 'naiss', 'lieu', 'adr', 'cpville', 'pays', 'tel', 'email', 'piece', 'forme', 'id', 'tva', 'iban', 'bic', 'web', 'rdv', 'info', 'notes', 'cat'].forEach(k => { if (c[k] != null && c[k] !== '') out[k] = txt(c[k]); });
-      if (out.civ && !['Madame', 'Monsieur'].includes(out.civ)) delete out.civ;
-      if (c.moi) out.moi = true;
-      if (isFinite(c.used)) out.used = +c.used;
-      const logo = O.safeImg(c.logo); if (logo) out.logo = logo;
-      return out.nom ? out : null;
-    };
-    const verifier = data => {
-      const d = O.copy(data), out = {};
-      if (Array.isArray(d.docs)) out.docs = d.docs.map(O.copy).filter(x => ID.test(x.id) && O.map[x.tool] && x.values && typeof x.values === 'object').slice(0, 1500).map(x => {
-        const y = { id: x.id, tool: x.tool, title: txt(x.title, 300) || O.map[x.tool].title, date: DATE.test(x.date) ? txt(x.date, 40) : new Date().toISOString(), values: Object.assign(O.clean(O.map[x.tool], x.values), { _id: x.id }) };
-        if (typeof x.total === 'string') y.total = txt(x.total, 60);
-        if (isFinite(x.amount) && x.amount !== null) y.amount = +x.amount;
-        if ((O.ETATS[x.tool] || []).some(s => s[0] === x.status)) y.status = x.status;
-        ['note', 'nom'].forEach(k => { if (typeof x[k] === 'string') y[k] = txt(x[k], k === 'nom' ? 90 : 2000); });
-        ['rappel', 'statusDate'].forEach(k => { if (/^\d{4}-\d{2}-\d{2}$/.test(x[k])) y[k] = x[k]; });
-        if (x.tu) y.tu = true;
-        if (y.values.from && !ID.test(y.values.from)) delete y.values.from;
-        return y;
-      });
-      if (Array.isArray(d.carnet)) out.carnet = d.carnet.map(fiche).filter(Boolean);
-      if (d.profil && typeof d.profil === 'object') {
-        const p = {}; Object.entries(O.copy(d.profil)).forEach(([k, x]) => { if (/^(me|moi)_[a-z]+$/.test(k)) p[k] = /logo$/.test(k) ? O.safeImg(x) : txt(x); });
-        out.profil = p;
-      }
-      if (Array.isArray(d.articles)) out.articles = d.articles.map(O.copy).map(a => ({ desc: txt(a.desc, 500), unite: txt(a.unite, 30), pu: txt(a.pu, 30), tva: txt(a.tva, 10) })).filter(a => a.desc);
-      if (d.style && typeof d.style === 'object') { const s = {}; if (O.STYLES.some(x => x[0] === d.style.tpl)) s.tpl = d.style.tpl; const a = O.safeColor(d.style.acc); if (a) s.acc = a; out.style = s; }
-      if (O.PAYS[d.pays]) out.pays = d.pays;
-      if (['auto', 'a4', 'letter'].includes(d.papier)) out.papier = d.papier;
-      if (['dark', 'light'].includes(d.theme)) out.theme = d.theme;
-      ['favoris', 'recents'].forEach(k => { if (Array.isArray(d[k])) out[k] = d[k].filter(id => O.map[id]); });
-      if (typeof d.signature === 'string' && O.safeImg(d.signature)) out.signature = d.signature;
-      Object.keys(d).forEach(k => {
-        const m = k.match(/^(draft|num|calc):(.+)$/);
-        if (!m) return;
-        if (m[1] === 'num' && O.map[m[2]] && typeof d[k] === 'string' && !/[<>"`]/.test(d[k])) out[k] = d[k].slice(0, 60);
-        if (m[1] === 'draft' && O.map[m[2]] && d[k] && typeof d[k] === 'object') out[k] = O.clean(O.map[m[2]], d[k]);
-        if (m[1] === 'calc' && d[k] && typeof d[k] === 'object') out[k] = JSON.parse(JSON.stringify(d[k]), (kk, y) => /^(__proto__|constructor|prototype)$/.test(kk) ? undefined : typeof y === 'string' ? y.replace(/[<>"`]/g, '').slice(0, 200) : y);
-      });
-      return out;
-    };
-    O.verifierSauvegarde = verifier;
-
-    const sauvegarde = () => { const data = {}; S.keys().forEach(k => data[k] = S.get(k)); return JSON.stringify({ app: 'outilys', date: new Date().toISOString(), data }); };
     async function zip(btn) {
-      const list = sel.size ? shown().filter(d => sel.has(d.id)) : shown(), files = [], seen = {};
-      let ko = 0;
+      const list = sel.size ? shown().filter(d => sel.has(d.id)) : shown();
       btn.disabled = true;
-      for (let i = 0; i < list.length; i++) {
-        const d = list[i];
-        btn.textContent = `Préparation ${i + 1} / ${list.length}…`;
-        try {
-          let name = O.map[d.tool].title.replace(/[\/\\:]/g, '-') + '/' + O.nomFichier(O.map[d.tool], nom(d));
-          seen[name] = (seen[name] || 0) + 1;
-          if (seen[name] > 1) name += '-' + seen[name];
-          /* Affiches, cartes et planches n'existent qu'en PDF. */
-          const word = fmt !== 'pdf' && O.map[d.tool].word;
-          if (fmt !== 'doc' || !word) files.push([name + '.pdf', new Uint8Array(await (await O.docPdf(d)).arrayBuffer())]);
-          if (word) files.push([name + '.doc', new Uint8Array(await (await O.docWord(d)).arrayBuffer())]);
-        } catch (e) { console.error(e); ko++; }
-      }
+      const { files, ko } = await O.fichiersDocs(list, fmt, (i, n) => { btn.textContent = `Préparation ${i} / ${n}…`; });
       if (files.length) {
         files.push(['recapitulatif.csv', csv(list)], ['sauvegarde-outilys.json', sauvegarde()]);
         O.download(O.zip(files), 'outilys-documents-' + O.today() + '.zip');
@@ -468,7 +491,7 @@
         try { O.download(await O.docPdf(d), O.nomFichier(O.map[d.tool], nom(d)) + '.pdf'); } catch (x) { console.error(x); O.toast('PDF impossible ici : ouvrez le document puis imprimez-le.'); }
         b.disabled = false;
       }
-      else if (ds.word) { const d = find(ds.word); try { O.download(await O.docWord(d), O.nomFichier(O.map[d.tool], nom(d)) + '.doc'); } catch (x) { console.error(x); O.toast('Word impossible pour ce document.'); } }
+      else if (ds.word) { const d = find(ds.word); try { O.download(await O.docWord(d), O.nomFichier(O.map[d.tool], nom(d)) + '.docx'); } catch (x) { console.error(x); O.toast('Word impossible pour ce document.'); } }
       else if (ds.info) details(find(ds.info));
       else if (ds.rm) supprimer([ds.rm]);
       else if (b.id === 'rmsel') supprimer([...sel]);
@@ -484,8 +507,6 @@
       else if (ds.fam !== undefined) { fam = ds.fam; genre = etat = ''; draw(); }
       else if (ds.genre !== undefined) { genre = ds.genre; draw(); }
       else if (ds.rma) { const l = S.get('articles', []); l.splice(+ds.rma, 1); S.set('articles', l); draw(); }
-      else if (b.id === 'exp') { O.download(new Blob([sauvegarde()], { type: 'application/json' }), 'outilys-sauvegarde-' + O.today() + '.json'); S.set('sauvegarde', O.today()); draw(); }
-      else if (b.id === 'wipe') { if (confirm('Effacer définitivement TOUTES vos données Outilys sur ce navigateur ?')) { S.keys().forEach(k => S.del(k)); sel.clear(); draw(); O.toast('Données effacées.'); } }
     });
     main.addEventListener('change', e => {
       const el = e.target;
@@ -495,21 +516,60 @@
       if (el.id === 'tout') { sel.clear(); if (el.checked) shown().forEach(d => sel.add(d.id)); drawList(); return; }
       if (el.dataset.sel) { el.checked ? sel.add(el.dataset.sel) : sel.delete(el.dataset.sel); el.closest('.doc-r').classList.toggle('pris', el.checked); drawBarre(all(), shown()); return; }
       if (el.dataset.etat) { O.setStatus(el.dataset.etat, el.value); draw(); return; }
-      if (el.id !== 'imp' || !el.files[0]) return;
-      el.files[0].text().then(txt => {
-        const j = JSON.parse(txt);
-        if (j.app !== 'outilys' || !j.data) throw 0;
-        const data = verifier(j.data), n = (data.docs || []).length, c = (data.carnet || []).length;
-        if (!confirm(`Restaurer cette sauvegarde (${n} document${n > 1 ? 's' : ''}, ${c} fiche${c > 1 ? 's' : ''} du carnet) ?\n\nElle s’ajoute à ce qui est déjà ici : un document ou une fiche présents des deux côtés sont remplacés par la version de la sauvegarde.`)) return;
-        /* Fusion : rien de ce qui a été créé depuis la sauvegarde n'est perdu. */
-        if (data.docs) { const ids = new Set(data.docs.map(d => d.id)); data.docs = data.docs.concat(O.history().filter(d => !ids.has(d.id))).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 1500); }
-        if (data.carnet) { const ids = new Set(data.carnet.map(e => e.uid)), moi = new Set(data.carnet.filter(e => e.moi).map(e => e.type)); data.carnet = data.carnet.concat(O.carnet.all().filter(e => !ids.has(e.uid) && !(e.moi && moi.has(e.type)))); }
-        if (data.profil) data.profil = Object.assign(S.get('profil', {}), data.profil);
-        let ok = true;
-        Object.entries(data).forEach(([k, v]) => { ok = S.set(k, v) && ok; });
-        draw(); O.toast(ok ? 'Sauvegarde restaurée.' : 'Restauration incomplète : le stockage du navigateur est plein.');
-      }).catch(() => O.toast('Ce fichier n’est pas une sauvegarde Outilys.'));
+      if (el.id === 'imp' && el.files[0]) O.restaurer(el.files[0], draw);
     });
+  }
+
+  /* ---------- Page « Sauvegarde » : tout sauvegarder, tout restaurer, tout télécharger ---------- */
+  function sauvegardePage(main) {
+    let fmt = S.get('zipfmt', 'pdf');
+    const draw = () => {
+      const docs = O.history().filter(d => O.map[d.tool]), contacts = O.carnet.contacts().length, profils = O.carnet.all().filter(e => e.moi).length;
+      const sauve = S.get('sauvegarde', ''), jours = sauve ? Math.round((Date.parse(O.today()) - Date.parse(sauve)) / 864e5) : null;
+      const alerte = (docs.length || contacts) && (jours === null || jours > 30);
+      const n = (x, un, plusieurs) => `${x} ${x > 1 ? plusieurs : un}`;
+      main.innerHTML = `<div class="wrap page-text sv-page">
+        <h1>Sauvegarde</h1>
+        <p>Vos documents, vos profils et votre carnet sont enregistrés uniquement dans ce navigateur. Si vous le videz ou changez d’appareil, seule une sauvegarde permet de les retrouver.</p>
+        <div class="sv-etat${alerte ? ' alerte' : ''}"><p><b>Dans ce navigateur :</b> ${n(docs.length, 'document', 'documents')} · ${n(contacts, 'contact', 'contacts')} · ${n(profils, 'profil', 'profils')}</p>
+          <p>${sauve ? `Dernière sauvegarde le ${O.date(sauve)}${jours > 30 ? ` : il y a ${jours} jours, pensez à en refaire une.` : '.'}` : 'Aucune sauvegarde faite pour l’instant.'}</p></div>
+        <section class="sv-bloc"><h2>Tout sauvegarder</h2>
+          <p>Un seul fichier avec tout : documents, profils, carnet, articles et réglages. Gardez-le en lieu sûr (clé USB, disque, cloud).</p>
+          <p class="actions"><button type="button" class="btn primary" id="svTout">Télécharger ma sauvegarde complète</button></p></section>
+        <section class="sv-bloc"><h2>Tout restaurer</h2>
+          <p>Choisissez un fichier de sauvegarde Outilys, complète ou du carnet seul. Rien n’est effacé : son contenu s’ajoute à ce qui est déjà ici.</p>
+          <p class="actions"><label class="btn">Choisir un fichier de sauvegarde<input type="file" id="svImp" accept="application/json,.json" hidden></label></p></section>
+        <section class="sv-bloc"><h2>Télécharger mes fichiers</h2>
+          <p>Pour les ouvrir ailleurs ou les archiver. Ces fichiers ne se réimportent pas : pour cela, utilisez la sauvegarde ci-dessus.</p>
+          <div class="sv-ligne"><b>Tous mes documents</b> <span class="hint">(ZIP, rangés par type, avec une sauvegarde incluse)</span>
+            <div class="actions"><label class="doc-fmt">Format <select id="svFmt">${[['pdf', 'PDF'], ['doc', 'Word (.docx)'], ['deux', 'PDF et Word']].map(([k, l]) => `<option value="${k}"${k === fmt ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+            <button type="button" class="btn" id="svZip"${docs.length ? '' : ' disabled'}>Télécharger ${docs.length ? n(docs.length, 'document', 'documents') : '(aucun document)'}</button></div></div>
+          <div class="sv-ligne"><b>Mon carnet</b> <span class="hint">(${n(contacts, 'contact', 'contacts')})</span>
+            <div class="actions"><button type="button" class="btn" data-cn="json"${contacts || profils ? '' : ' disabled'}>Sauvegarde du carnet seul</button><button type="button" class="btn" data-cn="csv"${contacts ? '' : ' disabled'}>Tableur (CSV)</button><button type="button" class="btn" data-cn="vcf"${contacts ? '' : ' disabled'}>Téléphone (vCard)</button></div></div></section>
+        <details class="sv-bloc sv-danger"><summary>Tout effacer de ce navigateur</summary>
+          <p>Supprime définitivement documents, profils, carnet et réglages de ce navigateur. Faites d’abord une sauvegarde si vous voulez les garder.</p>
+          <p class="actions"><button type="button" class="btn danger" id="svWipe">Tout effacer</button></p></details>
+      </div>`;
+    };
+    main.addEventListener('click', async e => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.id === 'svTout') { O.telechargerSauvegarde(); draw(); O.toast('Sauvegarde téléchargée.'); }
+      else if (b.dataset.cn === 'json') O.telechargerCarnet();
+      else if (b.dataset.cn) { const list = O.carnet.contacts().sort((x, y) => x.nom.localeCompare(y.nom, 'fr')); O.download(b.dataset.cn === 'csv' ? O.carnet.toCSV(list) : O.carnet.toVCF(list), 'mes-contacts-' + O.today() + '.' + b.dataset.cn); }
+      else if (b.id === 'svZip') {
+        b.disabled = true;
+        const list = O.history().filter(d => O.map[d.tool]);
+        const { files, ko } = await O.fichiersDocs(list, fmt, (i, n) => { b.textContent = `Préparation ${i} / ${n}…`; });
+        if (files.length) { files.push(['sauvegarde-outilys.json', O.sauvegarde()]); O.download(O.zip(files), 'outilys-documents-' + O.today() + '.zip'); S.set('sauvegarde', O.today()); }
+        draw(); O.toast(ko ? ko + ' document(s) n’ont pas pu être créés.' : 'Archive prête.');
+      }
+      else if (b.id === 'svWipe') { if (confirm('Effacer définitivement TOUTES vos données Outilys sur ce navigateur ?\n\nCela ne peut pas être annulé.')) { S.keys().forEach(k => S.del(k)); draw(); O.toast('Données effacées.'); } }
+    });
+    main.addEventListener('change', e => {
+      if (e.target.id === 'svFmt') { fmt = e.target.value; S.set('zipfmt', fmt); }
+      if (e.target.id === 'svImp' && e.target.files[0]) O.restaurer(e.target.files[0], draw);
+    });
+    draw();
   }
 
   function sources(main) {
@@ -547,6 +607,7 @@
   else if (page === 'tool') toolPage(main, body.dataset.id);
   else if (page === 'documents') documents(main);
   else if (page === 'sources') sources(main);
+  else if (page === 'sauvegarde') sauvegardePage(main);
   else if (page === 'pdf') O.pdfEditor(main);
   else if (page === 'carnet') O.carnet.page(main);
   footer();

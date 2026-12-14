@@ -246,7 +246,7 @@
     render: v => {
       const a = v.accent || '#4B36E3';
       const h = t => `<h2 style="color:${a};border-color:${a}">${t}</h2>`;
-      const list = (arr) => (arr || []).filter(x => x.titre || x.lieu).map(x => `<div class="xp"><div class="xph"><strong>${E(x.titre)}</strong><span>${E(x.dates)}</span></div>${x.lieu ? `<div class="small muted">${E(x.lieu)}</div>` : ''}${x.desc ? `<div>${O.nl(x.desc)}</div>` : ''}</div>`).join('');
+      const list = (arr) => (arr || []).filter(x => x.titre || x.lieu).map(x => `<div class="xp"><div class="xph"><strong>${E(x.titre)}</strong> <span>${E(x.dates)}</span></div>${x.lieu ? `<div class="small muted">${E(x.lieu)}</div>` : ''}${x.desc ? `<div>${O.nl(x.desc)}</div>` : ''}</div>`).join('');
       const ul = s => String(s || '').split('\n').filter(x => x.trim()).map(x => `<div class="li"><span class="dot" style="background:${a}"></span><span>${E(x)}</span></div>`).join('');
       const contact = [v.moi_adr, v.moi_cpville, v.moi_tel, v.moi_email, v.infos].filter(Boolean).map(x => `<div>${E(x)}</div>`).join('');
       const photo = v.photo ? `<img class="photo" src="${O.safeImg(v.photo)}" alt="">` : '';
@@ -259,8 +259,8 @@
       const trois = `<div class="cv-three">${v.competences ? `<div>${h('Compétences')}${ul(v.competences)}</div>` : ''}${v.langues ? `<div>${h('Langues')}${ul(v.langues)}</div>` : ''}${v.interets ? `<div>${h('Intérêts')}<p>${O.nl(v.interets)}</p></div>` : ''}</div>`;
       const rub = (titre, html) => html ? `<div class="rub"><h2 style="color:${a}">${titre}</h2><div>${html}</div></div>` : '';
       const page = {
-        colonne: () => `<div class="cv cv-colonne"><div class="cv-side" data-col>${photo}${side}</div><div class="cv-main" data-col>${nomA}${main}</div></div>`,
-        nuit: () => `<div class="cv cv-colonne cv-nuit"><div class="cv-side" data-col>${photo}${side.replace(/color:[^;]+;border-color:[^"]+/g, 'color:#fff;border-color:' + a)}</div><div class="cv-main" data-col>${nomA}<div class="cv-trait" style="background:${a}"></div>${main}</div></div>`,
+        colonne: () => `<div class="cv cv-colonne"><div class="cv-main" data-col>${nomA}${main}</div><div class="cv-side" data-col>${photo}${side}</div></div>`,
+        nuit: () => `<div class="cv cv-colonne cv-nuit"><div class="cv-main" data-col>${nomA}<div class="cv-trait" style="background:${a}"></div>${main}</div><div class="cv-side" data-col>${photo}${side.replace(/color:[^;]+;border-color:[^"]+/g, 'color:#fff;border-color:' + a)}</div></div>`,
         bandeau: () => `<div class="cv cv-bandeau"><div class="cv-top" style="background:${a}">${photo}<div>${nom}</div></div><div class="cv-cols"><div class="cv-main">${main}</div><div class="cv-side2">${side}</div></div></div>`,
         sobre: () => `<div class="cv cv-sobre"><div class="cv-top2" style="border-color:${a}"><div>${nom}<div class="small">${ligne}</div></div>${photo}</div>${main}${trois}</div>`,
         frise: () => `<div class="cv cv-sobre cv-frise" style="--a:${a}"><div class="cv-top2" style="border-color:${a}"><div>${nomA}<div class="small">${ligne}</div></div>${photo}</div>${main}${trois}</div>`,
@@ -270,8 +270,20 @@
       return { paper: { m: 0 }, cls: D.cls(v), pages: [`<div data-autofit>${(page || (() => ''))()}</div>`] };
     },
     docTitle: v => 'CV ' + (v.moi_nom || ''),
+    /* Word : une seule colonne, dans l'ordre et avec les rubriques que lisent les logiciels de tri des candidatures (ATS). */
+    wordHtml: v => {
+      const p = s => String(s || '').split('\n').filter(x => x.trim()).map(x => `<p>${E(x)}</p>`).join('');
+      const items = arr => (arr || []).filter(x => x.titre || x.lieu).map(x => `<h3>${E(x.titre)}${x.dates ? ' — ' + E(x.dates) : ''}</h3>${x.lieu ? `<p>${E(x.lieu)}</p>` : ''}${p(x.desc)}`).join('');
+      const liste = s => { const l = String(s || '').split('\n').filter(x => x.trim()); return l.length ? `<ul>${l.map(x => `<li>${E(x)}</li>`).join('')}</ul>` : ''; };
+      const bloc = (t, html) => html ? `<h2>${t}</h2>${html}` : '';
+      const contact = [v.moi_adr, v.moi_cpville, v.moi_tel, v.moi_email, v.infos].filter(Boolean).map(E).join(' · ');
+      return (v.photo ? `<p><img src="${O.safeImg(v.photo)}" width="90"></p>` : '') + `<h1 style="text-align:left">${E(v.moi_nom || '')}</h1>`
+        + (v.titre ? `<p><strong>${E(v.titre)}</strong></p>` : '') + (contact ? `<p>${contact}</p>` : '')
+        + bloc('Profil', p(v.accroche)) + bloc('Expérience professionnelle', items(v.exps)) + bloc('Formation', items(v.formations))
+        + bloc('Compétences', liste(v.competences)) + bloc('Langues', liste(v.langues)) + bloc('Centres d’intérêt', p(v.interets));
+    },
     ex: () => ({ moi_nom: 'Camille Durand', moi_adr: '21 rue des Lilas', moi_cpville: '44000 Nantes', moi_tel: '06 00 00 00 00', moi_email: 'camille.durand@example.org', titre: 'Cheffe de projet digital', accroche: 'Sept ans à transformer des idées en produits utiles, avec des équipes qui aiment travailler ensemble.', infos: 'Permis B', exps: [{ titre: 'Cheffe de projet', lieu: 'Studio Mirage, Nantes', dates: '2022 – 2026', desc: 'Pilotage de 14 projets web et mobiles, budgets jusqu’à 180 000 €.' }, { titre: 'Chargée de communication', lieu: 'Mairie de Rezé', dates: '2019 – 2022', desc: 'Refonte du site municipal et de la lettre d’information.' }], formations: [{ titre: 'Master Communication numérique', lieu: 'Université de Nantes', dates: '2017 – 2019' }], competences: 'Gestion de projet\nRecherche utilisateur\nRédaction web\nFigma', langues: 'Français — maternel\nAnglais — courant\nEspagnol — notions', interets: 'Escalade, céramique, radio associative.' }),
-    legal: () => ({ points: ['Photo, âge et situation familiale sont facultatifs. Tenez le CV sur une page quand c’est possible.'], src: [] })
+    legal: () => ({ points: ['Photo, âge et situation familiale sont facultatifs. Tenez le CV sur une page quand c’est possible.', 'Candidature en ligne : beaucoup d’entreprises font trier les CV par un logiciel. L’export Word (.docx) est prévu pour : une seule colonne, rubriques classiques. En PDF, les modèles sur une colonne (Sobre, Frise, Élégant, Rubriques) sont les plus sûrs.'], src: [] })
   });
 
   /* ---------- Lettre de motivation ---------- */
