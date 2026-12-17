@@ -77,7 +77,7 @@ const faqLd = faq => ({ '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '
 
 html({ dir: '', page: 'home', title: 'Outilys — devis, factures, contrats et outils gratuits en ligne', desc: 'Créez gratuitement devis, factures, contrats, quittances, CV et cartes de visite en PDF. Sans compte, adapté à la France, la Belgique, la Suisse, le Luxembourg et le Québec.',
   ld: [{ '@type': 'WebSite', name: 'Outilys', alternateName: 'outilys.cloud', url: SITE + '/', inLanguage: 'fr', description: 'Devis, factures, contrats, cartes, courriers et calculs du quotidien : 57 outils gratuits, sans compte, pour la France, la Belgique, la Suisse, le Luxembourg et le Québec. Les données restent sur l’appareil.', publisher: { '@type': 'Person', name: 'Renaud Godefroid' } },
-    { '@type': 'SoftwareSourceCode', name: 'Outilys', codeRepository: 'https://github.com/renaudgo04/outilys', license: 'https://www.gnu.org/licenses/agpl-3.0.html', programmingLanguage: 'JavaScript', url: SITE + '/' }],
+    { '@type': 'SoftwareSourceCode', name: 'Outilys', codeRepository: 'https://github.com/renaud-gd/outilys', license: 'https://www.gnu.org/licenses/agpl-3.0.html', programmingLanguage: 'JavaScript', url: SITE + '/' }],
   aide: `<section class="aide wrap" aria-labelledby="aide-h"><h2 id="aide-h">Tous les outils</h2><h3>PDF</h3><ul class="aide-liens"><li><a href="editeur-pdf/">Éditeur PDF</a></li>${PDF_TACHES.map(p => `<li><a href="${p.id}/">${esc(p.h1)}</a></li>`).join('')}</ul>${O.CATS.map(c => `<h3>${esc(c.name)}</h3><ul class="aide-liens">${O.tools.filter(t => t.cat === c.id).map(t => `<li><a href="${t.id}/">${esc(t.title)}</a></li>`).join('')}</ul>`).join('')}</section>` });
 
 for (const t of O.tools) {
@@ -133,12 +133,12 @@ html({ dir: '', page: '404', abs: true, noindex: true, title: 'Page introuvable 
 html({
   dir: 'mentions-legales', page: 'text', title: 'Mentions légales et confidentialité — Outilys', desc: 'Mentions légales, confidentialité et décharge de responsabilité d’Outilys.',
   content: `<div class="wrap page-text"><h1>Mentions légales et confidentialité</h1>
-<h2>Éditeur</h2><p>Outilys est un site personnel et non commercial, édité par Renaud Godefroid, particulier, en Belgique. Contact : par le <a href="https://github.com/renaudgo04/outilys/issues" rel="noopener">suivi des demandes du projet sur GitHub</a> (une faille de sécurité se signale en privé, onglet « Security »). Responsable de la publication : Renaud Godefroid.</p>
+<h2>Éditeur</h2><p>Outilys est un site personnel et non commercial, édité par Renaud Godefroid, particulier, en Belgique. Contact : par le <a href="https://github.com/renaud-gd/outilys/issues" rel="noopener">suivi des demandes du projet sur GitHub</a> (une faille de sécurité se signale en privé, onglet « Security »). Responsable de la publication : Renaud Godefroid.</p>
 <h2>Hébergeur</h2><p>Serveur privé virtuel fourni par Hostinger International Ltd, 61 Lordou Vironos Street, 6023 Larnaca, Chypre — <a href="https://www.hostinger.com/" rel="noopener">hostinger.com</a>. Serveur situé à Paris (France).</p>
 <h2>Vos données</h2><p>Les informations que vous saisissez (entreprise, clients, documents, images) sont traitées dans votre navigateur et enregistrées dans son stockage local, sur votre appareil. Outilys ne les reçoit pas, ne les transmet pas et n’utilise ni compte, ni cookie publicitaire, ni outil de mesure d’audience. Les polices sont servies par le site lui-même.</p><p>L’hébergeur peut conserver des journaux techniques de connexion (adresse IP, page demandée) pour la sécurité du service.</p><p>Pour effacer vos données, utilisez « Tout effacer » dans <a href="../mes-documents/">Mes documents</a>. Sur un ordinateur partagé, effacez-les après usage.</p>
 <h2>Données de tiers</h2><p>Si vous saisissez les données de clients, salariés ou locataires, vous en êtes responsable au regard du RGPD et des lois applicables.</p>
 <h2>Décharge de responsabilité</h2><p>${esc(O.DISCLAIMER)}</p><p>Les liens vers des sites officiels sont donnés à titre de référence ; Outilys n’est affilié à aucune administration.</p>
-<h2>Code source et licence</h2><p>Outilys est un logiciel libre. Son code est publié sur <a href="https://github.com/renaudgo04/outilys" rel="noopener">github.com/renaudgo04/outilys</a> sous licence GNU AGPL-3.0 : chacun peut le lire, le vérifier, l’utiliser et l’améliorer ; une version modifiée mise en ligne doit publier son code sous la même licence. Les documents que vous créez avec Outilys vous appartiennent et ne sont pas concernés par cette licence. Le logiciel est fourni sans garantie.</p>
+<h2>Code source et licence</h2><p>Outilys est un logiciel libre. Son code est publié sur <a href="https://github.com/renaud-gd/outilys" rel="noopener">github.com/renaud-gd/outilys</a> sous licence GNU AGPL-3.0 : chacun peut le lire, le vérifier, l’utiliser et l’améliorer ; une version modifiée mise en ligne doit publier son code sous la même licence. Les documents que vous créez avec Outilys vous appartiennent et ne sont pas concernés par cette licence. Le logiciel est fourni sans garantie.</p>
 <h2>Polices et crédits</h2><p>Polices libres (licences SIL OFL ou Apache 2.0) : Merriweather, Open Sans, Roboto, Lora, Great Vibes, Dancing Script, Quicksand, Comfortaa, Righteous, Playball, Lobster, Poiret One, Patrick Hand, Limelight, Pirata One. Logo, illustrations et textes : Outilys.</p></div>`
 });
 
@@ -183,7 +183,7 @@ Points utiles :
 - Gratuit, sans publicité, sans compte, aucune donnée envoyée à un serveur.
 - Les règles (TVA, mentions obligatoires, préavis) suivent le pays choisi ; chaque règle renvoie à une source officielle datée (${SITE}/sources/).
 - Les modèles sont une base et ne remplacent pas un conseil juridique.
-- Code source : https://github.com/renaudgo04/outilys
+- Code source : https://github.com/renaud-gd/outilys
 
 ${O.CATS.map(c => `## ${c.name}\n\n${O.tools.filter(t => t.cat === c.id).map(t => `- [${t.title}](${SITE}/${t.id}/) : ${t.desc}`).join('\n')}`).join('\n\n')}
 

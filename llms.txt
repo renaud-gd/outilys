@@ -7,7 +7,7 @@ Points utiles :
 - Gratuit, sans publicité, sans compte, aucune donnée envoyée à un serveur.
 - Les règles (TVA, mentions obligatoires, préavis) suivent le pays choisi ; chaque règle renvoie à une source officielle datée (https://outilys.cloud/sources/).
 - Les modèles sont une base et ne remplacent pas un conseil juridique.
-- Code source : https://github.com/renaudgo04/outilys
+- Code source : https://github.com/renaud-gd/outilys
 
 ## Devis & factures
 

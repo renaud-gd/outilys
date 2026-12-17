@@ -154,7 +154,7 @@
     f.innerHTML = `<div class="wrap"><div class="fgrid"><div>${logo()}<p>Vos documents et calculs du quotidien, gratuits, sans compte, et qui restent chez vous.</p></div>
       ${O.CATS.slice(0, 4).map(c => `<div><h3>${c.name}</h3>${O.tools.filter(t => t.cat === c.id).slice(0, 5).map(t => `<a href="${url(t.id)}">${t.title}</a>`).join('')}</div>`).join('')}</div>
       <p class="disc"><strong>Décharge de responsabilité.</strong> ${O.DISCLAIMER}</p>
-      <p class="legalnav"><a href="${url('mentions-legales')}">Mentions légales et confidentialité</a> · <a href="${url('sources')}">Sources et mises à jour</a> · <a href="${url('mes-documents')}">Gérer mes données</a> · <a href="https://github.com/renaudgo04/outilys" rel="noopener">Code source libre (GitHub)</a><br>Outilys · outilys.cloud · Mise à jour : ${O.date(O.MAJ)}</p></div>`;
+      <p class="legalnav"><a href="${url('mentions-legales')}">Mentions légales et confidentialité</a> · <a href="${url('sources')}">Sources et mises à jour</a> · <a href="${url('mes-documents')}">Gérer mes données</a> · <a href="https://github.com/renaud-gd/outilys" rel="noopener">Code source libre (GitHub)</a><br>Outilys · outilys.cloud · Mise à jour : ${O.date(O.MAJ)}</p></div>`;
     body.appendChild(f);
   }
 
@@ -194,7 +194,7 @@
       <section class="why">
         <div><h3>Tout reste chez vous</h3><p>Votre entreprise, vos clients et vos brouillons sont enregistrés dans votre navigateur. Aucun compte, aucun serveur.</p></div>
         <div><h3>Aucun traceur</h3><p>Pas de mesure d’audience, pas de publicité, pas de cookie : c’est pour ça qu’aucune bannière ne vous demande votre accord.</p></div>
-        <div><h3>Code ouvert et vérifiable</h3><p>Le code d’Outilys est public : chacun peut vérifier qu’aucune donnée ne sort de votre appareil. <a href="https://github.com/renaudgo04/outilys" rel="noopener">Voir sur GitHub</a></p></div>
+        <div><h3>Code ouvert et vérifiable</h3><p>Le code d’Outilys est public : chacun peut vérifier qu’aucune donnée ne sort de votre appareil. <a href="https://github.com/renaud-gd/outilys" rel="noopener">Voir sur GitHub</a></p></div>
         <div><h3>Marche hors ligne</h3><p>Installez Outilys comme une application : vos outils restent disponibles même sans connexion.</p></div>
         <div><h3>Saisi une fois</h3><p>Vos coordonnées, vos clients et vos articles se réutilisent d’un document à l’autre. Un devis devient une facture en un clic.</p></div>
         <div><h3>Adapté à votre pays</h3><p>Taux, mentions, préavis et formulations changent avec le pays choisi, avec les sources et leur date.</p></div>
